@@ -31,7 +31,11 @@
 | **Expressions** | **Extensions** |
 | ![Expressions](docs/img/expresion.png) | ![Extensions](docs/img/extensiones.png) |
 
-## Getting started
+## Download (Windows)
+
+[**Download the latest installer**](https://github.com/sejerodeveloper/BoosterClick/releases/latest/download/BoosterClick-Setup.exe). It requires 64-bit Windows 10 or later. Running a newer installer updates the existing installation.
+
+## Build from source
 
 1. Install Rust from <https://rustup.rs> and, on Windows, the Visual Studio C++ Build Tools. On Linux (Debian/Ubuntu): `sudo apt install libasound2-dev libudev-dev`.
 2. Clone and run:
