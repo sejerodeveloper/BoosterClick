@@ -1,0 +1,1024 @@
+# @id|nombre|categoría|incluye y marcas|descripción
+# P clave|etiqueta|tipo|valor    C/T id|menú|frase|parámetros (T = disparada)    A id|menú|frase|parámetros    E nombre|args|descripción
+@+pos|||
+C x|Posición|La X de {o} {0}|c
+C y|Posición|La Y de {o} {0}|c
+C inzone|Posición|{o} está dentro de la zona {0}|z
+C outframe|Posición|{o} está fuera de la escena|
+C inframe|Posición|{o} está dentro de la escena|
+T leave|Posición|{o} sale de la escena por {0}|ch[cualquier lado;arriba;abajo;izquierda;derecha]
+T enter|Posición|{o} entra en la escena por {0}|ch[cualquier lado;arriba;abajo;izquierda;derecha]
+C near|Posición|{o} está a menos de {0} píxeles del borde de la ventana|e
+A setpos|Posición|Colocar en {0}|pos
+A setx|Posición|Fijar X en {0}|e
+A sety|Posición|Fijar Y en {0}|e
+A setlayer|Orden|Mover a la capa número {0}|e
+A front|Orden|Traer al frente|
+A back|Orden|Enviar al fondo|
+A before|Orden|Poner delante de {0}|o
+A behind|Orden|Poner detrás de {0}|o
+A forward|Orden|Avanzar un puesto|
+A backward|Orden|Retroceder un puesto|
+E X||Coordenada X
+E Y||Coordenada Y
+E Width||Ancho
+E Height||Alto
+E XLeft||Borde izquierdo
+E XRight||Borde derecho
+E YTop||Borde superior
+E YBottom||Borde inferior
+E LayerNum||Número de capa
+E ZOrder||Puesto dentro de la capa
+@+vis|||
+C visible|Visibilidad|{o} está visible|
+C hidden|Visibilidad|{o} está oculto|
+A show|Visibilidad|Mostrar|
+A hide|Visibilidad|Ocultar|
+A flash|Visibilidad|Parpadear cada {0} ms|e
+A setink|Efecto|Usar el efecto de tinta {0}|ch[Ninguno;Semitransparente;Invertido;XOR;AND;OR;Sumar;Restar;Monocromo]
+A setblend|Efecto|Fijar transparencia en {0} (0 opaco, 255 invisible)|e
+A setrgb|Efecto|Teñir con el color {0}|e
+A setshader|Efecto|Usar el filtro {0}|s
+A setshaderp|Efecto|Fijar la intensidad del filtro en {0}|e
+E Blend||Transparencia 0-255
+E RGBCoef||Color de tinte
+E ShaderParam||Intensidad del filtro
+@+life|||
+C count|Recuento|La cantidad de {o} {0}|c
+C nomore|Recuento|No queda ningún {o}|
+C pickrandom|Selección|Elegir un {o} al azar|
+C pickfixed|Selección|Elegir el {o} cuyo identificador es {0}|e
+C pickclosest|Selección|Elegir el {o} más cercano a ({0}, {1})|e,e
+C countzone|Recuento|La cantidad de {o} en la zona {0} {1}|z,c
+C pickexpr|Selección|Elegir los {o} donde {0} {1}|e,c
+T foreach|Selección|Por cada {o}, bucle {0}|s
+A destroy|Destruir|Destruir|
+A foreach|Selección|Lanzar un bucle {0} por cada objeto|s
+E Fixed||Identificador único
+E Count||Cantidad de objetos
+E Name$||Nombre del objeto
+@+val|||
+C cmpval|Valores|El valor {0} de {o} {1}|v,c
+C cmpstr|Valores|El texto {0} de {o} {1}|vs,cs
+C flagon|Valores|La marca {0} de {o} está activada|fl
+C flagoff|Valores|La marca {0} de {o} está desactivada|fl
+A setval|Valores|Fijar valor {0} en {1}|v,e
+A addval|Valores|Sumar {1} al valor {0}|v,e
+A subval|Valores|Restar {1} al valor {0}|v,e
+A setvali|Valores|Fijar el valor de índice {0} en {1}|e,e
+A setstr|Valores|Fijar texto {0} en {1}|vs,s
+A setstri|Valores|Fijar el texto de índice {0} en {1}|e,s
+A flagset|Marcas|Activar marca {0}|fl
+A flagclr|Marcas|Desactivar marca {0}|fl
+A flagtog|Marcas|Alternar marca {0}|fl
+E Value|índice|Valor alterable por índice
+E String$|índice|Texto alterable por índice
+E Flag|n|Estado de una marca
+@+move|||
+T collide|Colisiones|{o} choca con {0}|o
+C overlap|Colisiones|{o} se superpone a {0}|o
+T collideback|Colisiones|{o} choca con el decorado|
+C overlapback|Colisiones|{o} se superpone al decorado|
+C stopped|Movimiento|{o} está parado|
+C moving|Movimiento|{o} está en movimiento|
+C cmpspeed|Movimiento|La velocidad de {o} {0}|c
+C cmpdir|Dirección|{o} mira hacia {0}|d
+C cmpmove|Movimiento|El movimiento actual de {o} {0}|c
+T pathnode|Movimiento|{o} llega a un nodo del camino|
+T pathnamed|Movimiento|{o} llega al nodo {0}|s
+T pathend|Movimiento|{o} termina su camino|
+A stop|Movimiento|Detener|
+A start|Movimiento|Arrancar|
+A reverse|Movimiento|Invertir|
+A bounce|Movimiento|Rebotar|
+A wrap|Movimiento|Dar la vuelta a la escena|
+A setspeed|Movimiento|Fijar velocidad en {0}|e
+A setmaxspeed|Movimiento|Fijar velocidad máxima en {0}|e
+A setaccel|Movimiento|Fijar aceleración en {0}|e
+A setdecel|Movimiento|Fijar deceleración en {0}|e
+A setgravity|Movimiento|Fijar gravedad en {0}|e
+A setjump|Movimiento|Fijar fuerza de salto en {0}|e
+A setparam|Movimiento|Fijar el parámetro {0} del movimiento en {1}|s,e
+A selmove|Movimiento|Usar el movimiento {0}|mv
+A selmovei|Movimiento|Usar el movimiento número {0}|e
+A nextmove|Movimiento|Pasar al movimiento siguiente|
+A prevmove|Movimiento|Pasar al movimiento anterior|
+A gotonode|Movimiento|Ir al nodo {0} del camino|e
+A impulse|Física|Aplicar un impulso de fuerza {0} con ángulo {1}|e,e
+A setvel|Física|Fijar velocidad horizontal {0} y vertical {1}|e,e
+A setdir|Dirección|Mirar hacia {0}|d
+A setdiri|Dirección|Fijar la dirección número {0}|e
+A lookat|Dirección|Mirar hacia la posición {0}|pos
+A lookobj|Dirección|Mirar hacia {0}|o
+E Dir||Dirección 0-31
+E Speed||Velocidad
+E MaxSpeed||Velocidad máxima
+E Accel||Aceleración
+E Decel||Deceleración
+E Gravity||Gravedad
+E MoveNum||Número del movimiento actual
+E Node||Nodo actual del camino
+E VelX||Velocidad horizontal
+E VelY||Velocidad vertical
+E MoveParam|nombre$|Parámetro del movimiento
+@+geo|||
+A setscale|Escala y ángulo|Fijar escala en {0}|e
+A setsx|Escala y ángulo|Fijar escala horizontal en {0}|e
+A setsy|Escala y ángulo|Fijar escala vertical en {0}|e
+A setangle|Escala y ángulo|Fijar ángulo en {0}|e
+E XScale||Escala horizontal
+E YScale||Escala vertical
+E Angle||Ángulo
+
+@active|Actor|Juegos|pos,vis,life,val,move,geo|Objeto animado con movimiento, valores y colisiones
+C animplay|Animación|La animación {0} de {o} se está reproduciendo|an
+T animend|Animación|La animación {0} de {o} ha terminado|an
+C cmpframe|Animación|El fotograma de {o} {0}|c
+A setanim|Animación|Reproducir la animación {0}|an
+A setanimi|Animación|Reproducir la animación número {0}|e
+A resanim|Animación|Volver a la animación automática|
+A setframe|Animación|Fijar el fotograma {0}|e
+A resframe|Animación|Liberar el fotograma|
+A animstop|Animación|Pausar la animación|
+A animstart|Animación|Reanudar la animación|
+A setanimspeed|Animación|Fijar la velocidad de animación en {0}|e
+A resanimspeed|Animación|Liberar la velocidad de animación|
+A setanimdir|Animación|Fijar la dirección de la animación en {0}|e
+A resanimdir|Animación|Liberar la dirección de la animación|
+A shoot|Disparo|Disparar {0} con velocidad {1}|o,e
+A shootat|Disparo|Disparar {0} con velocidad {1} hacia {2}|o,e,pos
+A paste|Decorado|Pegar en el decorado como {0}|ch[nada;obstáculo;plataforma;escalera]
+A loadimg|Animación|Cargar la imagen {0} en el fotograma actual|s
+E AnimNum||Número de animación
+E AnimFrame||Fotograma actual
+E AnimSpeed||Velocidad de animación
+E NFrames||Cantidad de fotogramas
+E XAction||X del punto de acción
+E YAction||Y del punto de acción
+E XHot||X del punto base en la imagen
+E YHot||Y del punto base en la imagen
+E ColorAt|x,y|Color de un píxel del fotograma
+
+@backdrop|Decorado|Juegos|nofollowopt,static|Imagen de fondo, con o sin colisión
+P image|Imagen|image|
+P obstacle|Obstáculo|choice[Ninguno;Obstáculo;Plataforma;Escalera]|0
+@quickback|Decorado rápido|Juegos|static|Rectángulo, elipse o línea con relleno
+P shape|Forma|choice[Rectángulo;Elipse;Línea]|0
+P w|Ancho|num|128
+P h|Alto|num|64
+P fill|Relleno|choice[Ninguno;Color liso;Degradado horizontal;Degradado vertical;Mosaico]|1
+P color|Color 1|color|90,130,200
+P color2|Color 2|color|30,40,90
+P border|Borde (píxeles)|num|0
+P bcolor|Color del borde|color|0,0,0
+P image|Imagen de mosaico|image|
+P obstacle|Obstáculo|choice[Ninguno;Obstáculo;Plataforma;Escalera]|0
+
+@string|Texto|Juegos|pos,vis,life,val,move,geo|Texto con uno o varios párrafos
+P paras|Párrafos|list|Texto
+P w|Ancho|num|160
+P h|Alto|num|32
+P font|Fuente|font|
+P size|Tamaño|num|16
+P bold|Negrita|bool|0
+P italic|Cursiva|bool|0
+P color|Color|color|0,0,0
+P halign|Alineación horizontal|choice[Izquierda;Centro;Derecha]|0
+P valign|Alineación vertical|choice[Arriba;Centro;Abajo]|0
+C cmppara|Párrafos|El párrafo actual de {o} {0}|c
+C cmptext|Texto|El contenido de {o} {0}|cs
+A settext|Texto|Cambiar el contenido a {0}|s
+A setpara|Párrafos|Mostrar el párrafo {0}|e
+A nextpara|Párrafos|Mostrar el párrafo siguiente|
+A prevpara|Párrafos|Mostrar el párrafo anterior|
+A respara|Párrafos|Recuperar el texto original|
+A setcolor|Texto|Fijar el color en {0}|e
+A setfont|Texto|Usar la fuente {0} a tamaño {1}|s,e
+E Text$||Contenido actual
+E Para||Número de párrafo actual
+E NPara||Cantidad de párrafos
+E Para$|n|Texto de un párrafo
+
+@counter|Contador|Juegos|pos,vis,life,val,move|Número mostrado como cifras, texto, barra u oculto
+P init|Valor inicial|num|0
+P min|Mínimo|num|-999999999
+P max|Máximo|num|999999999
+P mode|Mostrar como|choice[Oculto;Cifras;Barra vertical;Barra horizontal;Texto]|1
+P digits|Cifras mínimas|num|0
+P decimals|Decimales (-1 automático)|num|-1
+P inverse|Barra invertida|bool|0
+P w|Ancho|num|100
+P h|Alto|num|28
+P font|Fuente|font|
+P size|Tamaño|num|24
+P color|Color|color|30,40,60
+P color2|Color final de la barra|color|60,190,150
+C cmp|Valor|El contador {o} {0}|c
+A set|Valor|Fijar en {0}|e
+A add|Valor|Sumar {0}|e
+A sub|Valor|Restar {0}|e
+A setmin|Valor|Fijar mínimo en {0}|e
+A setmax|Valor|Fijar máximo en {0}|e
+A setcolor|Aspecto|Fijar el color en {0}|e
+A setcolor2|Aspecto|Fijar el segundo color en {0}|e
+E Counter||Valor del contador
+E MinValue||Mínimo
+E MaxValue||Máximo
+
+@score|Marcador|Juegos|pos,vis,life,val|Puntos de un jugador
+P player|Jugador|num|1
+P digits|Cifras mínimas|num|0
+P w|Ancho|num|120
+P h|Alto|num|28
+P font|Fuente|font|
+P size|Tamaño|num|24
+P color|Color|color|30,40,60
+@lives|Vidas|Juegos|pos,vis,life,val|Vidas de un jugador, como iconos o número
+P player|Jugador|num|1
+P mode|Mostrar como|choice[Iconos;Número]|0
+P image|Icono|image|
+P w|Ancho|num|120
+P h|Alto|num|28
+P font|Fuente|font|
+P size|Tamaño|num|24
+P color|Color|color|30,40,60
+@question|Pregunta|Juegos|pos,vis,life|Pregunta con respuestas; las correctas empiezan por *
+P question|Pregunta|text|¿Cuál es la respuesta?
+P answers|Respuestas|list|*Correcta;Incorrecta
+P w|Ancho|num|260
+P h|Alto|num|140
+P font|Fuente|font|
+P size|Tamaño|num|16
+P color|Color del texto|color|20,30,40
+P back|Fondo|color|235,240,240
+P pause|Pausar mientras pregunta|bool|1
+P atstart|Preguntar al empezar|bool|0
+T correct|Respuesta|La respuesta a {o} es correcta|
+T wrong|Respuesta|La respuesta a {o} es incorrecta|
+T answer|Respuesta|La respuesta elegida en {o} es la {0}|c
+A ask|Pregunta|Hacer la pregunta|
+A setquestion|Pregunta|Cambiar la pregunta a {0}|s
+E Answer||Última respuesta elegida
+@richtext|Texto con formato|Interfaz|pos,vis,life|Texto con marcas *negrita*, _cursiva_ y {color}
+P text|Texto|multitext|Texto con *formato*
+P w|Ancho|num|240
+P h|Alto|num|120
+P font|Fuente|font|
+P size|Tamaño|num|15
+P color|Color|color|0,0,0
+P back|Fondo|color|255,255,255
+P opaque|Fondo opaco|bool|1
+C contains|Texto|{o} contiene {0}|s
+A settext|Texto|Cambiar el contenido a {0}|s
+A append|Texto|Añadir {0}|s
+A load|Archivo|Cargar el archivo de texto {0}|s
+A save|Archivo|Guardar en el archivo {0}|s
+A scroll|Vista|Desplazar a la línea {0}|e
+A setcolor|Texto|Fijar el color en {0}|e
+E Text$||Contenido
+E Lines||Cantidad de líneas
+E ScrollPos||Línea superior
+@subapp|Subaplicación|Juegos|pos,vis,life|Ejecuta otra escena del proyecto dentro de esta
+P frame|Número de escena|num|2
+P w|Ancho|num|320
+P h|Alto|num|240
+P share|Compartir valores globales, puntos y vidas|bool|1
+T ended|Estado|{o} ha terminado|
+C paused|Estado|{o} está en pausa|
+C cmpframe|Estado|La escena de {o} {0}|c
+A restart|Control|Reiniciar|
+A end|Control|Terminar|
+A pause|Control|Pausar|
+A resume|Control|Reanudar|
+A goto|Control|Ir a la escena {0}|e
+A setgv|Valores|Fijar el valor global {0} en {1}|e,e
+A setgs|Valores|Fijar el texto global {0} en {1}|e,s
+E SubFrame||Escena actual
+E SubValue|índice|Valor global de la subaplicación
+E SubString$|índice|Texto global de la subaplicación
+
+@special|Especial|Sistema|system|
+C always|General|Siempre|
+C never|General|Nunca|
+C once|Límites|Ejecutar este evento una sola vez|
+C oneact|Límites|Una sola acción mientras el evento se repite|
+C repeat|Límites|Repetir como mucho {0} veces|e
+C every|Límites|Limitar a una vez cada {0} ms|e
+C cmp|Comparar|{0} {1}|e,c
+C cmps|Comparar|{0} {1}|s,cs
+C cmpgv|Comparar|El valor global {0} {1}|gv,c
+C cmpgs|Comparar|El texto global {0} {1}|gs,cs
+C chance|General|{0} posibilidades entre {1}|e,e
+C or|Lógica|O (filtrado)|
+C orl|Lógica|O (lógico)|
+T loop|Bucles|En el bucle {0}|s
+C groupon|Grupos|El grupo {0} está activo|g
+T groupstart|Grupos|El grupo {0} se activa|g
+C focus|Aplicación|La aplicación tiene el foco|
+T gotfocus|Aplicación|La aplicación recibe el foco|
+T lostfocus|Aplicación|La aplicación pierde el foco|
+T menu|Aplicación|Se elige la opción de menú {0}|s
+T dropped|Aplicación|Se suelta un archivo sobre la ventana|
+C fullscreen|Aplicación|La aplicación está a pantalla completa|
+C obstacleat|Decorado|Hay un obstáculo en ({0}, {1})|e,e
+C ladderat|Decorado|Hay una escalera en ({0}, {1})|e,e
+A setgv|Valores globales|Fijar el valor global {0} en {1}|gv,e
+A addgv|Valores globales|Sumar {1} al valor global {0}|gv,e
+A subgv|Valores globales|Restar {1} al valor global {0}|gv,e
+A setgvi|Valores globales|Fijar el valor global de índice {0} en {1}|e,e
+A setgs|Valores globales|Fijar el texto global {0} en {1}|gs,s
+A setgsi|Valores globales|Fijar el texto global de índice {0} en {1}|e,s
+A startloop|Bucles|Iniciar el bucle {0}, {1} veces|s,e
+A stoploop|Bucles|Detener el bucle {0}|s
+A setloop|Bucles|Fijar el índice del bucle {0} en {1}|s,e
+A groupact|Grupos|Activar el grupo {0}|g
+A groupdeact|Grupos|Desactivar el grupo {0}|g
+A setseed|Aplicación|Fijar la semilla aleatoria en {0}|e
+A setfps|Aplicación|Fijar los fotogramas por segundo en {0}|e
+A setback|Escena|Fijar el color de fondo en {0}|e
+A scrollto|Escena|Centrar la vista en ({0}, {1})|e,e
+A scrollx|Escena|Centrar la vista en X = {0}|e
+A scrolly|Escena|Centrar la vista en Y = {0}|e
+A setfw|Escena|Fijar el ancho de la escena en {0}|e
+A setfh|Escena|Fijar el alto de la escena en {0}|e
+A delback|Decorado|Borrar el decorado creado en la capa {0}|e
+A delbackat|Decorado|Borrar el decorado creado en ({0}, {1})|e,e
+A addback|Decorado|Añadir {0} al decorado en ({1}, {2}) como {3}|o,e,e,ch[nada;obstáculo;plataforma;escalera]
+A settitle|Aplicación|Cambiar el título de la ventana a {0}|s
+A setfull|Aplicación|Pantalla completa: {0}|ch[no;sí]
+A clipboard|Aplicación|Copiar {0} al portapapeles|s
+A openurl|Aplicación|Abrir la dirección {0} en el navegador|s
+A menucheck|Menú|Marcar la opción de menú {0}: {1}|s,ch[no;sí]
+A menuenable|Menú|Habilitar la opción de menú {0}: {1}|s,ch[no;sí]
+A debugout|Depuración|Escribir {0} en la salida de depuración|s
+E GlobalValue|índice|Valor global por índice
+E GlobalString$|índice|Texto global por índice
+E GV|nombre$|Valor global por nombre
+E GS$|nombre$|Texto global por nombre
+E LoopIndex|nombre$|Índice de un bucle
+E Random|n|Entero al azar de 0 a n-1
+E RandomRange|a,b|Entero al azar entre a y b
+E FrameWidth||Ancho de la escena
+E FrameHeight||Alto de la escena
+E ScreenLeft||Borde izquierdo visible
+E ScreenTop||Borde superior visible
+E ScreenRight||Borde derecho visible
+E ScreenBottom||Borde inferior visible
+E FrameRate||Fotogramas por segundo
+E ObjectCount||Objetos creados
+E AppName$||Nombre de la aplicación
+E AppPath$||Carpeta del proyecto
+E TempPath$||Carpeta temporal
+E CommandLine$||Línea de órdenes
+E Clipboard$||Texto del portapapeles
+E DroppedFile$||Último archivo soltado
+E FrameColor||Color de fondo
+
+@sound|Sonido|Sistema|system|
+C playing|Muestras|El sonido {0} se está reproduciendo|sd
+C chplaying|Canales|El canal {0} está sonando|e
+C anyplaying|Muestras|Suena algún sonido|
+C chpaused|Canales|El canal {0} está en pausa|e
+A play|Muestras|Reproducir {0}|sd
+A playloop|Muestras|Reproducir {0}, {1} veces (0 = sin fin)|sd,e
+A playch|Canales|Reproducir {0} en el canal {1}, {2} veces (0 = sin fin)|sd,e,e
+A playfile|Muestras|Reproducir el archivo {0} en el canal {1}|s,e
+A stopall|Muestras|Detener todos los sonidos|
+A stop|Muestras|Detener {0}|sd
+A stopch|Canales|Detener el canal {0}|e
+A pausech|Canales|Pausar el canal {0}|e
+A resumech|Canales|Reanudar el canal {0}|e
+A pauseall|Muestras|Pausar todos los sonidos|
+A resumeall|Muestras|Reanudar todos los sonidos|
+A setvol|Volumen|Fijar el volumen general en {0}|e
+A setchvol|Volumen|Fijar el volumen del canal {0} en {1}|e,e
+A setchpan|Volumen|Fijar el balance del canal {0} en {1} (-100 a 100)|e,e
+A setchfreq|Canales|Fijar la velocidad del canal {0} en {1} % |e,e
+A seekch|Canales|Llevar el canal {0} a la posición {1} ms|e,e
+A lockch|Canales|Reservar el canal {0}|e
+A unlockch|Canales|Liberar el canal {0}|e
+E MainVolume||Volumen general
+E ChannelVolume|canal|Volumen de un canal
+E ChannelPan|canal|Balance de un canal
+E ChannelFreq|canal|Velocidad de un canal en porcentaje
+E ChannelPos|canal|Posición de un canal en ms
+E ChannelSample$|canal|Sonido de un canal
+
+@storyboard|Guion|Sistema|system|
+T start|Escena|Comienza la escena|
+T end|Escena|Termina la escena|
+T endapp|Aplicación|Termina la aplicación|
+C ispaused|Escena|La escena acaba de reanudarse|
+A next|Escena|Ir a la escena siguiente|
+A prev|Escena|Ir a la escena anterior|
+A goto|Escena|Ir a la escena {0}|fr
+A gotoi|Escena|Ir a la escena número {0}|e
+A gotoname|Escena|Ir a la escena llamada {0}|s
+A restart|Escena|Reiniciar la escena|
+A restartapp|Aplicación|Reiniciar la aplicación|
+A endapp|Aplicación|Terminar la aplicación|
+A pause|Escena|Pausar hasta pulsar una tecla|
+A savepos|Partida|Guardar la partida en {0}|s
+A loadpos|Partida|Cargar la partida de {0}|s
+E FrameNumber||Número de escena
+E FrameName$||Nombre de la escena
+E NumFrames||Cantidad de escenas
+
+@timer|Temporizador|Sistema|system|
+C every|Tiempo|Cada {0} ms|e
+C at|Tiempo|El temporizador llega a {0} ms|e
+C greater|Tiempo|El temporizador supera {0} ms|e
+C less|Tiempo|El temporizador no llega a {0} ms|e
+C away|Tiempo|El usuario lleva {0} ms sin actuar|e
+T event|Eventos temporizados|Ocurre el evento temporizado {0}|s
+A set|Tiempo|Poner el temporizador en {0} ms|e
+A after|Eventos temporizados|Lanzar el evento {0} dentro de {1} ms|s,e
+A repeat|Eventos temporizados|Lanzar el evento {0} cada {1} ms, {2} veces|s,e,e
+A cancel|Eventos temporizados|Cancelar el evento {0}|s
+E Timer||Tiempo en milisegundos
+E Hundredths||Centésimas del reloj
+E Seconds||Segundos del reloj
+E Minutes||Minutos del reloj
+E Hours||Horas transcurridas
+
+@create|Crear|Sistema|system|
+C total|Recuento|La cantidad total de objetos {0}|c
+C nomoreall|Recuento|No queda ningún objeto en la zona {0}|z
+C countzoneall|Recuento|La cantidad de objetos en la zona {0} {1}|z,c
+C pickall|Selección|Elegir todos los objetos|
+C pickanyrandom|Selección|Elegir un objeto cualquiera al azar|
+C pickid|Selección|Elegir el objeto de identificador {0}|e
+C pickline|Selección|Elegir los objetos en la línea ({0}, {1}) a ({2}, {3})|e,e,e,e
+A create|Crear|Crear {0} en {1}|o,pos
+A createat|Crear|Crear {0} en ({1}, {2}), capa {3}|o,e,e,e
+A createname|Crear|Crear el objeto llamado {0} en ({1}, {2}), capa {3}|s,e,e,e
+E Total||Cantidad total de objetos
+
+@input|Entrada|Sistema|system|
+T keydown|Teclado|Se pulsa {0}|k
+C keyheld|Teclado|Se mantiene pulsada {0}|k
+T anykey|Teclado|Se pulsa cualquier tecla|
+T click|Ratón|Clic con {0}|ch[el botón izquierdo;el botón central;el botón derecho]
+T dblclick|Ratón|Doble clic con {0}|ch[el botón izquierdo;el botón central;el botón derecho]
+T clickzone|Ratón|Clic con {0} en la zona {1}|ch[el botón izquierdo;el botón central;el botón derecho],z
+T clickobj|Ratón|Clic con {0} sobre {1}|ch[el botón izquierdo;el botón central;el botón derecho],o
+C held|Ratón|Se mantiene {0}|ch[el botón izquierdo;el botón central;el botón derecho]
+C over|Ratón|El puntero está sobre {0}|o
+C inzone|Ratón|El puntero está en la zona {0}|z
+T wheelup|Ratón|La rueda gira hacia arriba|
+T wheeldown|Ratón|La rueda gira hacia abajo|
+C ptrvisible|Ratón|El puntero está visible|
+A hidemouse|Ratón|Ocultar el puntero|
+A showmouse|Ratón|Mostrar el puntero|
+E XMouse||X del puntero en la escena
+E YMouse||Y del puntero en la escena
+E XMouseWin||X del puntero en la ventana
+E YMouseWin||Y del puntero en la ventana
+E WheelDelta||Giro de la rueda
+E LastKey$||Última tecla
+
+@player|Jugador|Sistema|system|
+T joydown|Control|El jugador pulsa {0}|ch[arriba;abajo;izquierda;derecha;botón 1;botón 2;botón 3;botón 4]
+C joyheld|Control|El jugador mantiene {0}|ch[arriba;abajo;izquierda;derecha;botón 1;botón 2;botón 3;botón 4]
+C score|Puntos|Los puntos {0}|c
+C lives|Vidas|Las vidas {0}|c
+T nolives|Vidas|Se acaban las vidas|
+A setscore|Puntos|Fijar los puntos en {0}|e
+A addscore|Puntos|Sumar {0} puntos|e
+A subscore|Puntos|Restar {0} puntos|e
+A setlives|Vidas|Fijar las vidas en {0}|e
+A addlives|Vidas|Sumar {0} vidas|e
+A sublives|Vidas|Restar {0} vidas|e
+A ignore|Control|Ignorar los controles|
+A restore|Control|Restaurar los controles|
+A setkey|Control|Asignar a {0} la tecla {1}|ch[arriba;abajo;izquierda;derecha;botón 1;botón 2;botón 3;botón 4],s
+A setname|Jugador|Fijar el nombre en {0}|s
+E Score||Puntos
+E Lives||Vidas
+E PlayerName$||Nombre
+E PlayerKey$|control|Tecla asignada (0-7)
+
+@array|BoosterMatriz|Datos|life,hiddenext|Tabla de números o textos de hasta tres dimensiones
+P w|Dimensión X|num|10
+P h|Dimensión Y|num|1
+P d|Dimensión Z|num|1
+P textual|Guardar textos|bool|0
+P base1|Los índices empiezan en 1|bool|0
+P global|Compartida entre escenas|bool|0
+C atend|Índices|El índice {0} ha llegado al final|ch[X;Y;Z]
+A write|Escribir|Escribir {0} en ({1}, {2}, {3})|e,e,e,e
+A writes|Escribir|Escribir el texto {0} en ({1}, {2}, {3})|s,e,e,e
+A writecur|Escribir|Escribir {0} en el índice actual|e
+A writescur|Escribir|Escribir el texto {0} en el índice actual|s
+A setidx|Índices|Fijar el índice {0} en {1}|ch[X;Y;Z],e
+A addidx|Índices|Avanzar el índice {0}|ch[X;Y;Z]
+A clear|Tabla|Vaciar|
+A resize|Tabla|Cambiar el tamaño a {0} x {1} x {2}|e,e,e
+A load|Archivo|Cargar {0}|s
+A save|Archivo|Guardar {0}|s
+E ValueAt|x,y,z|Número en una posición
+E StrAt$|x,y,z|Texto en una posición
+E IndexA||Índice X
+E IndexB||Índice Y
+E IndexC||Índice Z
+E XDim||Tamaño X
+E YDim||Tamaño Y
+E ZDim||Tamaño Z
+
+@map|BoosterMapa|Datos|life,hiddenext|Diccionario de clave a valor
+C haskey|Claves|{o} contiene la clave {0}|s
+C empty|Claves|{o} está vacío|
+T eachkey|Claves|Por cada clave de {o}, bucle {0}|s
+A setn|Claves|Asignar a {0} el número {1}|s,e
+A sets|Claves|Asignar a {0} el texto {1}|s,s
+A addn|Claves|Sumar a {0} el número {1}|s,e
+A del|Claves|Borrar la clave {0}|s
+A clear|Claves|Vaciar|
+A each|Claves|Lanzar el bucle {0} por cada clave|s
+A load|Archivo|Cargar JSON de {0}|s
+A save|Archivo|Guardar JSON en {0}|s
+E KeyValue|clave$|Número de una clave
+E KeyString$|clave$|Texto de una clave
+E KeyCount||Cantidad de claves
+E KeyAt$|n|Nombre de la clave n
+E CurKey$||Clave del bucle actual
+
+@ini|BoosterINI|Datos|life,hiddenext|Archivos de configuración por secciones
+P file|Archivo|text|datos.ini
+C hasitem|Elementos|Existe el elemento {1} en la sección {0}|s,s
+C hasgroup|Secciones|Existe la sección {0}|s
+A setfile|Archivo|Usar el archivo {0}|s
+A setgroup|Secciones|Fijar la sección actual en {0}|s
+A setitem|Elementos|Fijar el elemento actual en {0}|s
+A setvalue|Escribir|Guardar el número {0} en el elemento actual|e
+A setstring|Escribir|Guardar el texto {0} en el elemento actual|s
+A setgiv|Escribir|Guardar en [{0}] {1} el número {2}|s,s,e
+A setgis|Escribir|Guardar en [{0}] {1} el texto {2}|s,s,s
+A delitem|Elementos|Borrar el elemento {1} de la sección {0}|s,s
+A delgroup|Secciones|Borrar la sección {0}|s
+E GetValue||Número del elemento actual
+E GetString$||Texto del elemento actual
+E ItemValue|sección$,elemento$|Número de un elemento
+E ItemString$|sección$,elemento$|Texto de un elemento
+E IniFile$||Archivo en uso
+
+@file|BoosterArchivo|Archivos|life,hiddenext|Operaciones con archivos y carpetas
+C exists|Archivo|Existe el archivo {0}|s
+C isdir|Carpeta|Existe la carpeta {0}|s
+T error|Errores|Falla una operación de {o}|
+A create|Archivo|Crear el archivo vacío {0}|s
+A delete|Archivo|Enviar a la papelera de BoosterClick el archivo {0}|s
+A copy|Archivo|Copiar {0} a {1}|s,s
+A rename|Archivo|Renombrar {0} como {1}|s,s
+A append|Archivo|Añadir el texto {1} a {0}|s,s
+A write|Archivo|Escribir el texto {1} en {0}|s,s
+A mkdir|Carpeta|Crear la carpeta {0}|s
+E FileSize|ruta$|Tamaño en bytes
+E FileText$|ruta$|Contenido de un archivo de texto
+E FileName$|ruta$|Nombre con extensión
+E FileTitle$|ruta$|Nombre sin extensión
+E FileExt$|ruta$|Extensión
+E FileDir$|ruta$|Carpeta
+E FileError$||Último error
+E FileCount|carpeta$|Cantidad de archivos
+E FileAt$|carpeta$,n|Archivo n de una carpeta
+
+@parser|BoosterAnalizador|Datos|life,hiddenext|Divide y transforma textos
+P text|Texto|multitext|
+P delims|Separadores|text|,
+C has|Texto|{o} contiene {0}|s
+A settext|Texto|Fijar el texto en {0}|s
+A setdelims|Separadores|Usar los separadores {0}|s
+A adddelim|Separadores|Añadir los separadores {0}|s
+A setelem|Elementos|Sustituir el elemento {0} por {1}|e,s
+A delelem|Elementos|Borrar el elemento {0}|e
+A sort|Elementos|Ordenar los elementos|
+A replace|Texto|Sustituir {0} por {1}|s,s
+A load|Archivo|Cargar {0}|s
+A save|Archivo|Guardar en {0}|s
+E ParserText$||Texto completo
+E Elem$|n|Elemento n (desde 0)
+E ElemCount||Cantidad de elementos
+E FirstElem$||Primer elemento
+E LastElem$||Último elemento
+E Reverse$|texto$|Texto invertido
+E Repeat$|texto$,n|Texto repetido
+E Similarity|a$,b$|Distancia de edición entre dos textos
+
+@clock|BoosterReloj|Interfaz|pos,vis,life|Fecha, hora, cronómetro y cuenta atrás
+P mode|Mostrar|choice[Hora digital;Fecha;Reloj analógico;Cronómetro;Cuenta atrás;Oculto]|0
+P secs|Cuenta atrás (segundos)|num|60
+P w|Ancho|num|120
+P h|Alto|num|32
+P font|Fuente|font|
+P size|Tamaño|num|20
+P color|Color|color|20,60,80
+T countend|Cuenta atrás|La cuenta atrás de {o} llega a cero|
+C running|Cronómetro|{o} está en marcha|
+C cmphour|Reloj|La hora actual {0}|c
+A start|Cronómetro|Poner en marcha|
+A stop|Cronómetro|Parar|
+A reset|Cronómetro|Poner a cero|
+A setcount|Cuenta atrás|Fijar la cuenta atrás en {0} segundos|e
+A setcolor|Aspecto|Fijar el color en {0}|e
+E Hour||Hora
+E Minute||Minuto
+E Second||Segundo
+E Day||Día del mes
+E Month||Mes
+E Year||Año
+E WeekDay||Día de la semana (0 = domingo)
+E Unix||Segundos desde 1970
+E Elapsed||Milisegundos del cronómetro
+E Remaining||Milisegundos restantes
+E Format$|formato$|Fecha con formato, por ejemplo %d/%m/%Y
+
+@random|BoosterAzar|Datos|life,hiddenext|Generador aleatorio propio con semilla y barajas
+P seed|Semilla (0 = automática)|num|0
+A setseed|Semilla|Fijar la semilla en {0}|e
+A deck|Baraja|Barajar los números de 0 a {0} - 1|e
+E Rnd|a,b|Entero entre a y b
+E RndF|a,b|Decimal entre a y b
+E Gauss|media,desviación|Valor con distribución normal
+E Draw||Saca un número de la baraja (-1 si está vacía)
+E DeckLeft||Números que quedan
+E Pick$|lista$|Elemento al azar de una lista separada por comas
+E RndString$|n|Texto al azar de n letras
+
+@iif|BoosterCondición|Datos|life,hiddenext|Elige un valor según una condición
+E If|cond,a,b|a si cond no es cero, b si lo es
+E If$|cond,a$,b$|Texto según una condición
+E Same|a,b|1 si son iguales
+E Less|a,b|1 si a es menor que b
+E Greater|a,b|1 si a es mayor que b
+E Between|v,a,b|1 si v está entre a y b
+E Choose$|n,lista$|Elemento n de una lista separada por comas
+
+@shared|BoosterCompartido|Datos|life,hiddenext|Datos que se conservan entre escenas y subaplicaciones
+A setn|Datos|Guardar en {0} el número {1}|s,e
+A sets|Datos|Guardar en {0} el texto {1}|s,s
+A del|Datos|Borrar {0}|s
+A clear|Datos|Borrar todo|
+C has|Datos|Existe el dato {0}|s
+E SharedValue|clave$|Número compartido
+E SharedString$|clave$|Texto compartido
+
+@hiscore|BoosterRécords|Juegos|pos,vis,life|Tabla de mejores puntuaciones guardada en disco
+P count|Puestos|num|10
+P file|Archivo|text|records.json
+P w|Ancho|num|240
+P h|Alto|num|220
+P font|Fuente|font|
+P size|Tamaño|num|16
+P color|Color|color|30,40,60
+C qualifies|Tabla|{0} puntos entran en {o}|e
+A add|Tabla|Añadir {0} con {1} puntos|s,e
+A clear|Tabla|Vaciar la tabla|
+A save|Archivo|Guardar|
+A load|Archivo|Cargar|
+E HiName$|puesto|Nombre de un puesto (desde 1)
+E HiScore|puesto|Puntos de un puesto (desde 1)
+E HiCount||Puestos ocupados
+
+@registry|BoosterRegistro|Archivos|life,hiddenext|Ajustes en el registro de Windows, dentro de Software\BoosterClick
+P key|Subclave|text|MiAplicacion
+C has|Valores|Existe el valor {0}|s
+A setkey|Valores|Usar la subclave {0}|s
+A setn|Valores|Guardar en {0} el número {1}|s,e
+A sets|Valores|Guardar en {0} el texto {1}|s,s
+A del|Valores|Borrar el valor {0}|s
+E RegValue|nombre$|Número guardado
+E RegString$|nombre$|Texto guardado
+
+@hash|BoosterCódigo|Datos|life,hiddenext|Base64, URL y sumas de comprobación
+E Base64$|texto$|Codifica en base64
+E Unbase64$|texto$|Decodifica base64
+E UrlEncode$|texto$|Codifica para direcciones web
+E Crc32$|texto$|CRC-32 en hexadecimal
+E Fnv$|texto$|FNV-1a de 64 bits en hexadecimal
+
+@button|Botón|Interfaz|pos,vis,life,control|Botón, casilla u opciones
+P kind|Clase|choice[Pulsador;Casilla;Opciones]|0
+P text|Texto|text|Botón
+P options|Opciones|list|Uno;Dos
+P w|Ancho|num|110
+P h|Alto|num|30
+T clicked|Botón|Se pulsa {o}|
+C checked|Casilla|{o} está marcado|
+C enabled|Botón|{o} está habilitado|
+C option|Opciones|La opción elegida de {o} {0}|c
+A settext|Botón|Cambiar el texto a {0}|s
+A enable|Botón|Habilitar|
+A disable|Botón|Deshabilitar|
+A check|Casilla|Marcar|
+A uncheck|Casilla|Desmarcar|
+A selopt|Opciones|Elegir la opción {0}|e
+E ButtonText$||Texto
+E Checked||1 si está marcado
+E Option||Opción elegida
+
+@edit|Cuadro de edición|Interfaz|pos,vis,life,control|Campo para escribir texto
+P text|Texto inicial|text|
+P multi|Varias líneas|bool|0
+P password|Contraseña|bool|0
+P readonly|Solo lectura|bool|0
+P limit|Límite de caracteres (0 = sin límite)|num|0
+P w|Ancho|num|160
+P h|Alto|num|26
+T changed|Texto|Cambia el contenido de {o}|
+T enter|Texto|Se pulsa Entrar en {o}|
+C focused|Foco|{o} tiene el foco|
+C isnum|Texto|{o} contiene un número|
+C enabled|Estado|{o} está habilitado|
+A settext|Texto|Cambiar el contenido a {0}|s
+A append|Texto|Añadir {0}|s
+A clear|Texto|Vaciar|
+A focus|Foco|Dar el foco|
+A enable|Estado|Habilitar|
+A disable|Estado|Deshabilitar|
+A load|Archivo|Cargar {0}|s
+A save|Archivo|Guardar en {0}|s
+E Edit$||Contenido
+E EditValue||Contenido como número
+E LineCount||Cantidad de líneas
+E Line$|n|Línea n (desde 1)
+
+@list|Lista|Interfaz|pos,vis,life,control|Lista de líneas seleccionables
+P lines|Líneas|list|
+P sort|Ordenada|bool|0
+P w|Ancho|num|160
+P h|Alto|num|120
+T selected|Selección|Cambia la selección de {o}|
+T dbl|Selección|Doble clic en {o}|
+C issel|Selección|La línea {0} de {o} está seleccionada|e
+C enabled|Estado|{o} está habilitado|
+A add|Líneas|Añadir {0}|s
+A insert|Líneas|Insertar {1} en la línea {0}|e,s
+A delete|Líneas|Borrar la línea {0}|e
+A change|Líneas|Cambiar la línea {0} por {1}|e,s
+A clear|Líneas|Vaciar|
+A sort|Líneas|Ordenar|
+A select|Selección|Seleccionar la línea {0}|e
+A setdata|Líneas|Asociar a la línea {0} el número {1}|e,e
+A enable|Estado|Habilitar|
+A disable|Estado|Deshabilitar|
+A load|Archivo|Cargar {0}|s
+A save|Archivo|Guardar en {0}|s
+E SelLine||Línea seleccionada (desde 1)
+E SelText$||Texto seleccionado
+E ListLine$|n|Texto de una línea
+E ListCount||Cantidad de líneas
+E ListData|n|Número asociado a una línea
+E FindLine|texto$|Línea que contiene un texto, o -1
+@combo|Lista desplegable|Interfaz|=list|Lista que se despliega al pulsarla
+@tree|BoosterÁrbol|Interfaz|pos,vis,life,control|Árbol; cada nivel de sangría es un nodo hijo
+P lines|Nodos|list|Raíz; Hijo
+P w|Ancho|num|180
+P h|Alto|num|160
+T selected|Selección|Cambia la selección de {o}|
+A add|Nodos|Añadir {1} dentro del nodo {0}|e,s
+A delete|Nodos|Borrar el nodo {0} y sus hijos|e
+A change|Nodos|Cambiar el nodo {0} por {1}|e,s
+A clear|Nodos|Vaciar|
+A select|Selección|Seleccionar el nodo {0}|e
+E SelNode||Nodo seleccionado
+E NodeText$|n|Texto de un nodo
+E NodeParent|n|Padre de un nodo, o 0
+E NodeCount||Cantidad de nodos
+@slider|BoosterDeslizador|Interfaz|pos,vis,life,control|Control de valor o barra de progreso
+P min|Mínimo|num|0
+P max|Máximo|num|100
+P init|Valor inicial|num|0
+P progress|Solo progreso|bool|0
+P w|Ancho|num|160
+P h|Alto|num|24
+T changed|Valor|Cambia el valor de {o}|
+C cmp|Valor|El valor de {o} {0}|c
+A set|Valor|Fijar en {0}|e
+A setmin|Valor|Fijar mínimo en {0}|e
+A setmax|Valor|Fijar máximo en {0}|e
+A enable|Estado|Habilitar|
+A disable|Estado|Deshabilitar|
+E SliderValue||Valor
+@popup|BoosterMenú|Interfaz|life,hiddenext|Menú emergente
+P lines|Opciones|list|Abrir;Guardar
+T chosen|Menú|Se elige una opción de {o}|
+T chosenn|Menú|Se elige la opción {0} de {o}|e
+A show|Menú|Mostrar en el puntero|
+A showat|Menú|Mostrar en ({0}, {1})|e,e
+A add|Menú|Añadir la opción {0}|s
+A clear|Menú|Vaciar|
+E MenuChoice||Opción elegida (desde 1)
+E MenuText$||Texto de la opción elegida
+@panel|BoosterPanel|Interfaz|pos,vis,life|Recuadro con texto, borde y fondo; puede detectar clics
+P text|Texto|multitext|
+P w|Ancho|num|200
+P h|Alto|num|100
+P back|Fondo|color|225,235,235
+P opaque|Fondo opaco|bool|1
+P border|Borde|choice[Ninguno;Fino;Relieve;Hundido]|1
+P bcolor|Color del borde|color|80,110,110
+P radius|Radio de las esquinas|num|6
+P font|Fuente|font|
+P size|Tamaño|num|15
+P color|Color del texto|color|20,40,40
+P halign|Alineación horizontal|choice[Izquierda;Centro;Derecha]|1
+P valign|Alineación vertical|choice[Arriba;Centro;Abajo]|1
+T clicked|Ratón|Se pulsa {o}|
+C hover|Ratón|El puntero está sobre {o}|
+A settext|Texto|Cambiar el texto a {0}|s
+A setback|Aspecto|Fijar el fondo en {0}|e
+A setcolor|Aspecto|Fijar el color del texto en {0}|e
+A setsize|Aspecto|Cambiar el tamaño a {0} x {1}|e,e
+E PanelText$||Texto
+@dialog|BoosterDiálogos|Interfaz|life,hiddenext|Diálogos del sistema para archivos y mensajes
+T ok|Resultado|Se acepta un diálogo de {o}|
+T cancel|Resultado|Se cancela un diálogo de {o}|
+A open|Archivos|Pedir un archivo para abrir, filtro {0}|s
+A save|Archivos|Pedir un archivo para guardar, nombre {0}|s
+A folder|Archivos|Pedir una carpeta|
+A message|Mensajes|Mostrar el mensaje {1} con el título {0}|s,s
+A ask|Mensajes|Preguntar {1} con el título {0}|s,s
+E DialogFile$||Ruta elegida
+
+@picture|BoosterImagen|Gráficos|pos,vis,life,val,geo|Imagen cargada desde un archivo mientras se ejecuta
+P image|Imagen inicial|image|
+P w|Ancho (0 = original)|num|0
+P h|Alto (0 = original)|num|0
+C loaded|Imagen|{o} tiene una imagen cargada|
+A load|Imagen|Cargar {0}|s
+A setsize|Imagen|Cambiar el tamaño a {0} x {1}|e,e
+A setoffset|Imagen|Desplazar la imagen ({0}, {1})|e,e
+A mirror|Imagen|Voltear en horizontal|
+A flip|Imagen|Voltear en vertical|
+E ImageW||Ancho original
+E ImageH||Alto original
+E PixelColor|x,y|Color de un píxel
+@surface|BoosterLienzo|Gráficos|pos,vis,life,val,geo|Superficie para dibujar por eventos
+P w|Ancho|num|200
+P h|Alto|num|150
+P back|Fondo|color|255,255,255
+P opaque|Fondo opaco|bool|1
+A clear|Dibujo|Rellenar con el color {0}|e
+A erase|Dibujo|Dejar transparente|
+A pixel|Dibujo|Pintar el píxel ({0}, {1}) de color {2}|e,e,e
+A line|Dibujo|Línea de ({0}, {1}) a ({2}, {3}), color {4}, grosor {5}|e,e,e,e,e,e
+A rect|Dibujo|Rectángulo en ({0}, {1}) de {2} x {3}, color {4}|e,e,e,e,e
+A ellipse|Dibujo|Elipse en ({0}, {1}) de {2} x {3}, color {4}|e,e,e,e,e
+A text|Dibujo|Escribir {2} en ({0}, {1}) con color {3} y tamaño {4}|e,e,s,e,e
+A fill|Dibujo|Rellenar desde ({0}, {1}) con el color {2}|e,e,e
+A blit|Dibujo|Dibujar {0} en ({1}, {2})|o,e,e
+A resize|Lienzo|Cambiar el tamaño a {0} x {1}|e,e
+A load|Archivo|Cargar la imagen {0}|s
+A save|Archivo|Guardar como PNG en {0}|s
+E SurfColor|x,y|Color de un píxel
+@particles|BoosterPartículas|Gráficos|pos,vis,life,val,move|Emisor de partículas
+P rate|Partículas por segundo|num|60
+P plife|Vida (ms)|num|900
+P pspeed|Velocidad (píxeles/s)|num|90
+P pangle|Ángulo|num|90
+P spread|Apertura (grados)|num|40
+P pgrav|Gravedad (píxeles/s²)|num|60
+P psize|Tamaño|num|4
+P color|Color inicial|color|255,200,60
+P color2|Color final|color|200,40,30
+P on|Emitir al empezar|bool|1
+C emitting|Emisor|{o} está emitiendo|
+A on|Emisor|Empezar a emitir|
+A off|Emisor|Dejar de emitir|
+A burst|Emisor|Soltar {0} partículas de golpe|e
+A setrate|Emisor|Fijar el ritmo en {0} por segundo|e
+A setpangle|Emisor|Fijar el ángulo en {0}|e
+A setpspeed|Emisor|Fijar la velocidad en {0}|e
+A setcolor|Aspecto|Fijar el color inicial en {0}|e
+E NumParticles||Partículas vivas
+@lens|BoosterPerspectiva|Gráficos|pos,vis,life|Deforma lo que hay debajo: ondas, zoom, pixelado o desenfoque
+P mode|Efecto|choice[Ondas horizontales;Ondas verticales;Lupa;Pixelado;Desenfoque;Espejo de agua]|0
+P w|Ancho|num|200
+P h|Alto|num|120
+P amount|Intensidad|num|6
+P wave|Longitud de onda|num|40
+P wspeed|Velocidad|num|4
+A setmode|Efecto|Usar el efecto número {0}|e
+A setamount|Efecto|Fijar la intensidad en {0}|e
+A setsize|Efecto|Cambiar el tamaño a {0} x {1}|e,e
+E Amount||Intensidad
+@capture|BoosterCaptura|Gráficos|life,hiddenext|Guarda la imagen de la ventana
+T done|Captura|{o} termina una captura|
+A shot|Captura|Guardar la ventana como PNG en {0}|s
+A shotzone|Captura|Guardar la zona {1} como PNG en {0}|s,z
+E ScreenColor|x,y|Color de un píxel de la ventana
+
+@layerobj|BoosterCapas|Juegos|life,hiddenext|Control de capas mientras se ejecuta
+C lvisible|Capas|La capa {0} está visible|e
+A lshow|Capas|Mostrar la capa {0}|e
+A lhide|Capas|Ocultar la capa {0}|e
+A lpos|Capas|Desplazar la capa {0} a ({1}, {2})|e,e,e
+A lcoef|Capas|Fijar el desplazamiento relativo de la capa {0} en ({1}, {2})|e,e,e
+A lblend|Capas|Fijar la transparencia de la capa {0} en {1}|e,e
+A lswap|Capas|Intercambiar las capas {0} y {1}|e,e
+A sortval|Orden|Ordenar los objetos {0} de su capa por su Y|o
+E NLayers||Cantidad de capas
+E LayerX|capa|Desplazamiento X
+E LayerY|capa|Desplazamiento Y
+E LayerName$|capa|Nombre de una capa
+@mover|BoosterArrastre|Juegos|pos,vis,life,val,move|Plataforma invisible que arrastra lo que tiene encima
+P w|Ancho|num|64
+P h|Alto|num|32
+P on|Activa|bool|1
+A on|Arrastre|Activar|
+A off|Arrastre|Desactivar|
+A setsize|Arrastre|Cambiar el tamaño a {0} x {1}|e,e
+@direction|BoosterRumbo|Juegos|life,hiddenext|Cálculos de ángulos, direcciones y distancias
+E DirTo|x1,y1,x2,y2|Dirección 0-31 entre dos puntos
+E AngTo|x1,y1,x2,y2|Ángulo entre dos puntos
+E DistTo|x1,y1,x2,y2|Distancia entre dos puntos
+E TurnTo|actual,destino,paso|Gira un ángulo hacia otro por el lado corto
+E XFrom|ángulo,distancia|Desplazamiento X
+E YFrom|ángulo,distancia|Desplazamiento Y
+E DirToAngle|dir|Ángulo de una dirección
+E AngleToDir|ángulo|Dirección de un ángulo
+@easing|BoosterSuavizado|Juegos|life,hiddenext|Mueve objetos y calcula curvas con aceleración suave
+T finished|Movimiento|Termina un desplazamiento de {o}|
+A move|Movimiento|Llevar {0} a ({1}, {2}) en {3} ms con la curva {4}|o,e,e,e,ch[lineal;cuadrática;cúbica;senoidal;elástica;rebote;retroceso]
+A stopall|Movimiento|Detener todos los desplazamientos|
+E Ease|curva,t|Curva (0-6) para t entre 0 y 1
+E Lerp|a,b,t|Interpolación entre a y b
+E Moving||Desplazamientos en curso
+@pathfind|BoosterRutas|Juegos|life,hiddenext|Búsqueda del camino más corto en una cuadrícula
+P w|Columnas|num|20
+P h|Filas|num|15
+P cell|Tamaño de celda|num|32
+P diag|Permitir diagonales|bool|0
+C found|Ruta|{o} ha encontrado una ruta|
+C blocked|Cuadrícula|La celda ({0}, {1}) está bloqueada|e,e
+A block|Cuadrícula|Bloquear la celda ({0}, {1})|e,e
+A free|Cuadrícula|Liberar la celda ({0}, {1})|e,e
+A clear|Cuadrícula|Liberar todas las celdas|
+A scan|Cuadrícula|Bloquear las celdas con obstáculos del decorado|
+A find|Ruta|Buscar ruta de la celda ({0}, {1}) a ({2}, {3})|e,e,e,e
+E PathLen||Cantidad de pasos
+E PathX|n|Columna del paso n
+E PathY|n|Fila del paso n
+E CellX|x|Columna de una coordenada
+E CellY|y|Fila de una coordenada
+@gamepad|BoosterMando|Entrada|life,hiddenext|Mandos de juego con palancas analógicas
+C connected|Mando|El mando {0} está conectado|e
+C held|Botones|El mando {0} mantiene {1}|e,ch[Sur;Este;Oeste;Norte;L1;R1;L2;R2;Select;Start;L3;R3;Cruz arriba;Cruz abajo;Cruz izquierda;Cruz derecha]
+T down|Botones|El mando {0} pulsa {1}|e,ch[Sur;Este;Oeste;Norte;L1;R1;L2;R2;Select;Start;L3;R3;Cruz arriba;Cruz abajo;Cruz izquierda;Cruz derecha]
+E PadCount||Mandos conectados
+E PadLX|mando|Palanca izquierda X (-100 a 100)
+E PadLY|mando|Palanca izquierda Y
+E PadRX|mando|Palanca derecha X
+E PadRY|mando|Palanca derecha Y
+E PadName$|mando|Nombre del mando
+@physics|BoosterFísica|Física|life,hiddenext|Gravedad y rozamiento para los movimientos físicos de la escena
+P gx|Gravedad horizontal|num|0
+P gy|Gravedad vertical|num|600
+P damp|Rozamiento del aire (%)|num|0
+A setgrav|Mundo|Fijar la gravedad en ({0}, {1})|e,e
+A setdamp|Mundo|Fijar el rozamiento del aire en {0} %|e
+A explode|Fuerzas|Empujar desde ({0}, {1}) con radio {2} y fuerza {3}|e,e,e,e
+E GravX||Gravedad horizontal
+E GravY||Gravedad vertical
+@magnet|BoosterImán|Física|pos,vis,life,val,move|Atrae o repele objetos con movimiento físico
+P radius|Radio|num|150
+P force|Fuerza (negativa repele)|num|400
+P on|Activo|bool|1
+A on|Imán|Activar|
+A off|Imán|Desactivar|
+A setforce|Imán|Fijar la fuerza en {0}|e
+@fan|BoosterVentilador|Física|pos,vis,life,val,move|Empuja los objetos físicos de una zona
+P w|Ancho|num|64
+P h|Alto|num|160
+P angle|Ángulo del viento|num|90
+P force|Fuerza|num|900
+P on|Activo|bool|1
+A on|Ventilador|Activar|
+A off|Ventilador|Desactivar|
+A setforce|Ventilador|Fijar la fuerza en {0}|e
+@download|BoosterDescarga|Red|life,hiddenext|Peticiones web GET y POST en segundo plano
+T done|Petición|{o} termina una petición|
+T failed|Petición|Falla una petición de {o}|
+C busy|Petición|{o} está ocupado|
+A get|Petición|Pedir la dirección {0}|s
+A post|Petición|Enviar {1} a la dirección {0}|s,s
+A tofile|Petición|Descargar {0} en el archivo {1}|s,s
+E Response$||Texto de la respuesta
+E Status||Código de la respuesta
+E NetError$||Último error
+@net|BoosterRed|Red|life,hiddenext|Mensajes de texto entre aplicaciones por TCP
+T connected|Conexión|{o} se conecta|
+T closed|Conexión|Se cierra una conexión de {o}|
+T message|Mensajes|{o} recibe un mensaje|
+C online|Conexión|{o} tiene alguna conexión|
+A host|Conexión|Esperar conexiones en el puerto {0}|e
+A join|Conexión|Conectar con {0}, puerto {1}|s,e
+A send|Mensajes|Enviar {0} a todos|s
+A sendto|Mensajes|Enviar {1} a la conexión {0}|e,s
+A close|Conexión|Cerrar todo|
+E Message$||Último mensaje
+E Sender||Conexión del último mensaje
+E Peers||Cantidad de conexiones
+E NetError$||Último error
+E LocalIP$||Dirección local
