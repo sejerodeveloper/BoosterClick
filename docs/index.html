@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoosterClick: event-based game and app creator</title>
+<meta name="description" content="Visual creator for games and applications, written in Rust.">
+<style>
+:root{--bg:#0f1317;--panel:#171d23;--line:#27313a;--text:#eef1f3;--muted:#9aa5ae;--accent:#2a9d8f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+a{color:inherit}
+nav{display:flex;justify-content:space-between;align-items:center;padding-top:20px;padding-bottom:20px}
+nav b{font-size:18px} nav a{color:var(--muted);text-decoration:none}
+header{text-align:center;padding:64px 0 40px}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.15;letter-spacing:-1px}
+header p{color:var(--muted);font-size:19px;max-width:620px;margin:18px auto 30px}
+.btn{display:inline-block;padding:12px 24px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-weight:600;margin:6px}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#06211e}
+small{display:block;color:var(--muted);margin-top:14px}
+img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+h2{font-size:28px;margin:72px 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
+.card p{color:var(--muted)}
+figcaption{color:var(--muted);margin-top:8px}
+footer{border-top:1px solid var(--line);color:var(--muted);margin-top:72px;padding:28px 0;text-align:center}
+</style>
+</head>
+<body>
+<nav class="wrap"><b>BoosterClick</b><a href="https://github.com/sejerodeveloper/BoosterClick">GitHub</a></nav>
+<main class="wrap">
+<header>
+<h1>Build games and apps with events</h1>
+<p>Place objects in a scene, give them movement, and define what happens with a table of conditions and actions. No code required.</p>
+<a class="btn main" href="https://github.com/sejerodeveloper/BoosterClick/releases/latest/download/BoosterClick-Setup.exe">Download for Windows</a>
+<a class="btn" href="https://github.com/sejerodeveloper/BoosterClick">View source</a>
+<small>64-bit Windows 10 or later. The application interface is currently in Spanish.</small>
+</header>
+<img src="img/escena.png" alt="Scene editor">
+<h2>Features</h2>
+<div class="grid">
+<div class="card"><h3>Scene editor</h3><p>Layers, grid, alignment and per-object properties.</p></div>
+<div class="card"><h3>Event editor</h3><p>Conditions and actions in a table, with groups and comments.</p></div>
+<div class="card"><h3>Expressions</h3><p>A small language for calculations and text.</p></div>
+<div class="card"><h3>Animation and movement</h3><p>Built-in animation editor and configurable movements.</p></div>
+<div class="card"><h3>Custom runtime</h3><p>Sound, gamepads, networking and a live debugger.</p></div>
+<div class="card"><h3>Open source</h3><p>Written in Rust and released under GPL-3.0.</p></div>
+</div>
+<h2>Screenshots</h2>
+<div class="grid">
+<figure><img src="img/eventos.png" alt="Event editor"><figcaption>Event editor</figcaption></figure>
+<figure><img src="img/ejecucion.png" alt="Debugger"><figcaption>Live debugger</figcaption></figure>
+<figure><img src="img/animacion.png" alt="Animation editor"><figcaption>Animation editor</figcaption></figure>
+<figure><img src="img/expresion.png" alt="Expression editor"><figcaption>Expression editor</figcaption></figure>
+<figure><img src="img/guion.png" alt="Storyboard"><figcaption>Storyboard</figcaption></figure>
+<figure><img src="img/extensiones.png" alt="Extensions"><figcaption>Extensions</figcaption></figure>
+</div>
+</main>
+<footer>BoosterClick · GPL-3.0</footer>
+</body>
+</html>
