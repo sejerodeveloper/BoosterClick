@@ -2,37 +2,39 @@
 
 <p align="center">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-2021-orange?logo=rust">
-  <img alt="Interfaz egui" src="https://img.shields.io/badge/UI-egui-2a9d8f">
-  <img alt="Licencia GPL v3" src="https://img.shields.io/badge/licencia-GPL--3.0-blue">
+  <img alt="egui interface" src="https://img.shields.io/badge/UI-egui-2a9d8f">
+  <img alt="GPL v3 license" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
-**BoosterClick** es un creador visual de juegos y aplicaciones: colocas objetos en una escena, les das movimiento y defines lo que ocurre con una tabla de condiciones y acciones, sin escribir código.
+**BoosterClick** is a visual creator for games and applications: place objects in a scene, give them movement, and define what happens with a table of conditions and actions, without writing code.
 
-![Editor de escena](docs/img/escena.png)
+> The application interface is currently in Spanish.
 
-## Características
+![Scene editor](docs/img/escena.png)
 
-- **Editor de escenas** con capas, cuadrícula, alineación y propiedades por objeto.
-- **Editor de eventos** en tabla, con grupos, comentarios y condiciones combinables.
-- **Lenguaje de expresiones** para cálculos y textos.
-- **Editor de animaciones** y movimientos configurables.
-- **Motor propio** con sonido, mandos, red y depurador en tiempo real.
-- **Proyectos en JSON** (`.bclick`).
+## Features
 
-## Capturas
+- **Scene editor** with layers, grid, alignment and per-object properties.
+- **Table-based event editor** with groups, comments and combinable conditions.
+- **Expression language** for calculations and text.
+- **Animation editor** and configurable movements.
+- **Custom runtime** with sound, gamepads, networking and a live debugger.
+- **JSON projects** (`.bclick`).
 
-| Editor de eventos | Ejecución con depurador |
+## Screenshots
+
+| Event editor | Running with the debugger |
 | --- | --- |
-| ![Eventos](docs/img/eventos.png) | ![Depurador](docs/img/ejecucion.png) |
-| **Animaciones** | **Guion de escenas** |
-| ![Animación](docs/img/animacion.png) | ![Guion](docs/img/guion.png) |
-| **Expresiones** | **Extensiones** |
-| ![Expresiones](docs/img/expresion.png) | ![Extensiones](docs/img/extensiones.png) |
+| ![Events](docs/img/eventos.png) | ![Debugger](docs/img/ejecucion.png) |
+| **Animations** | **Storyboard** |
+| ![Animation](docs/img/animacion.png) | ![Storyboard](docs/img/guion.png) |
+| **Expressions** | **Extensions** |
+| ![Expressions](docs/img/expresion.png) | ![Extensions](docs/img/extensiones.png) |
 
-## Empezar
+## Getting started
 
-1. Instala Rust desde <https://rustup.rs> y, en Windows, las herramientas de C++ de Visual Studio (Build Tools). En Linux (Debian/Ubuntu): `sudo apt install libasound2-dev libudev-dev`.
-2. Clona y ejecuta:
+1. Install Rust from <https://rustup.rs> and, on Windows, the Visual Studio C++ Build Tools. On Linux (Debian/Ubuntu): `sudo apt install libasound2-dev libudev-dev`.
+2. Clone and run:
 
    ```bash
    git clone https://github.com/sejerodeveloper/BoosterClick.git
@@ -40,32 +42,32 @@
    cargo run --release
    ```
 
-3. En el editor, *Archivo > Abrir el proyecto de ejemplo* carga una demostración.
+3. In the editor, *Archivo > Abrir el proyecto de ejemplo* (File > Open the sample project) loads a demo.
 
-La primera compilación descarga las dependencias y puede tardar varios minutos. `cargo test` pasa las pruebas.
+The first build downloads the dependencies and may take several minutes. Run the tests with `cargo test`.
 
-> En Windows, si el enlazador falla con `LNK1104`, la ruta de la carpeta es demasiado larga: define `CARGO_TARGET_DIR` con una ruta corta.
+> On Windows, if the linker fails with `LNK1104`, the folder path is too long: set `CARGO_TARGET_DIR` to a short path.
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-    E[Editor<br>src/editor] --> M[Proyecto .bclick<br>src/model.rs]
-    C[Catálogo<br>src/catalog.def] --> E
-    M --> R[Motor<br>src/runtime]
+    E[Editor<br>src/editor] --> M[.bclick project<br>src/model.rs]
+    C[Catalog<br>src/catalog.def] --> E
+    M --> R[Runtime<br>src/runtime]
     C --> R
-    X[Expresiones<br>src/expr.rs] --> R
+    X[Expressions<br>src/expr.rs] --> R
 ```
 
-Para añadir una extensión, descríbela en `src/catalog.def` e implementa sus entradas en `src/runtime/`. La prueba `every_catalog_entry_is_implemented` falla si falta alguna.
+To add an extension, describe it in `src/catalog.def` and implement its entries in `src/runtime/`. The `every_catalog_entry_is_implemented` test fails if any is missing.
 
-## Pendiente
+## Roadmap
 
-- Exportar juegos como ejecutables.
-- Extensiones sin implementar: lista `UNAVAILABLE` en `src/catalog.rs`.
-- Física con uniones, cuerdas y motores.
-- Probar a mano sonido, mandos, diálogos del sistema y descargas web.
+- Export games as executables.
+- Unimplemented extensions: see the `UNAVAILABLE` list in `src/catalog.rs`.
+- Physics with joints, ropes and motors.
+- Manual testing of sound, gamepads, system dialogs and web downloads.
 
-## Licencia
+## License
 
 [GPL-3.0](LICENSE)
