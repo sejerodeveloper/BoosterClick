@@ -8,15 +8,18 @@
 
 **BoosterClick** is a visual creator for games and applications: place objects in a scene, give them movement, and define what happens with a table of conditions and actions, without writing code.
 
-![Scene editor](docs/img/escena.png)
+![Frame editor](docs/img/escena.png)
 
 ## Features
 
-- **Scene editor** with layers, grid, alignment and per-object properties.
+- **Classic event-creator workspace**: toolbars, a workspace tree, a properties panel and an object bar.
+- **Frame editor** with layers, grid, alignment and per-object properties.
 - **Table-based event editor** with groups, comments and combinable conditions.
 - **Expression language** for calculations and text.
 - **Animation editor** and configurable movements.
 - **Custom runtime** with sound, gamepads, networking and a live debugger.
+- **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
+- **Update notices**: the installed app tells you when a new release is out.
 - **JSON projects** (`.bclick`).
 
 ## Screenshots
@@ -32,6 +35,8 @@
 ## Download (Windows)
 
 [**Download the latest installer**](https://github.com/sejerodeveloper/BoosterClick/releases/latest/download/BoosterClick-Setup.exe). It requires 64-bit Windows 10 or later. Running a newer installer updates the existing installation.
+
+The installed app checks GitHub for a newer release when it starts and offers to download it; nothing is installed without your confirmation. You can also use *Help > Check for updates*, or turn the startup check off in *File > Preferences*. Copies installed before this feature need one manual update.
 
 ## Build from source
 

@@ -505,7 +505,7 @@ E Lives||Lives
 E PlayerName$||Name
 E PlayerKey$|control|Assigned key (0-7)
 
-@array|BoosterMatriz|Data|life,hiddenext|Table of numbers or text with up to three dimensions
+@array|BoosterArray|Data|life,hiddenext|Table of numbers or text with up to three dimensions
 P w|X dimension|num|10
 P h|Y dimension|num|1
 P d|Z dimension|num|1
@@ -532,7 +532,7 @@ E XDim||X size
 E YDim||Y size
 E ZDim||Z size
 
-@map|BoosterMapa|Data|life,hiddenext|Key to value dictionary
+@map|BoosterMap|Data|life,hiddenext|Key to value dictionary
 C haskey|Keys|{o} contains key {0}|s
 C empty|Keys|{o} is empty|
 T eachkey|Keys|For each key of {o}, loop {0}|s
@@ -569,7 +569,7 @@ E ItemValue|group$,item$|Number of an item
 E ItemString$|group$,item$|String of an item
 E IniFile$||File in use
 
-@file|BoosterArchivo|Files|life,hiddenext|File and folder operations
+@file|BoosterFile|Files|life,hiddenext|File and folder operations
 C exists|File|File {0} exists|s
 C isdir|Folder|Folder {0} exists|s
 T error|Errors|An operation of {o} fails|
@@ -590,7 +590,7 @@ E FileError$||Last error
 E FileCount|folder$|Number of files
 E FileAt$|folder$,n|File n of a folder
 
-@parser|BoosterAnalizador|Data|life,hiddenext|Splits and transforms text
+@parser|BoosterParser|Data|life,hiddenext|Splits and transforms text
 P text|Text|multitext|
 P delims|Delimiters|text|,
 C has|Text|{o} contains {0}|s
@@ -612,7 +612,7 @@ E Reverse$|text$|Reversed text
 E Repeat$|text$,n|Repeated text
 E Similarity|a$,b$|Edit distance between two strings
 
-@clock|BoosterReloj|Interface|pos,vis,life|Date, time, stopwatch and countdown
+@clock|BoosterClock|Interface|pos,vis,life|Date, time, stopwatch and countdown
 P mode|Display|choice[Digital time;Date;Analog clock;Stopwatch;Countdown;Hidden]|0
 P secs|Countdown (seconds)|num|60
 P w|Width|num|120
@@ -640,7 +640,7 @@ E Elapsed||Stopwatch milliseconds
 E Remaining||Milliseconds remaining
 E Format$|format$|Formatted date, for example %d/%m/%Y
 
-@random|BoosterAzar|Data|life,hiddenext|Its own random generator with seed and card decks
+@random|BoosterRandom|Data|life,hiddenext|Its own random generator with seed and card decks
 P seed|Seed (0 = automatic)|num|0
 A setseed|Seed|Set seed to {0}|e
 A deck|Deck|Shuffle the numbers from 0 to {0} - 1|e
@@ -652,7 +652,7 @@ E DeckLeft||Numbers left
 E Pick$|list$|Random item from a comma-separated list
 E RndString$|n|Random text of n letters
 
-@iif|BoosterCondición|Data|life,hiddenext|Chooses a value based on a condition
+@iif|BoosterCondition|Data|life,hiddenext|Chooses a value based on a condition
 E If|cond,a,b|a if cond is not zero, b if it is
 E If$|cond,a$,b$|Text based on a condition
 E Same|a,b|1 if they are equal
@@ -661,7 +661,7 @@ E Greater|a,b|1 if a is greater than b
 E Between|v,a,b|1 if v is between a and b
 E Choose$|n,list$|Item n of a comma-separated list
 
-@shared|BoosterCompartido|Data|life,hiddenext|Data kept across frames and sub-applications
+@shared|BoosterShared|Data|life,hiddenext|Data kept across frames and sub-applications
 A setn|Data|Save number {1} in {0}|s,e
 A sets|Data|Save string {1} in {0}|s,s
 A del|Data|Delete {0}|s
@@ -670,7 +670,7 @@ C has|Data|Data item {0} exists|s
 E SharedValue|key$|Shared number
 E SharedString$|key$|Shared string
 
-@hiscore|BoosterRécords|Games|pos,vis,life|High score table saved to disk
+@hiscore|BoosterRecords|Games|pos,vis,life|High score table saved to disk
 P count|Places|num|10
 P file|File|text|records.json
 P w|Width|num|240
@@ -687,7 +687,7 @@ E HiName$|place|Name at a place (from 1)
 E HiScore|place|Score at a place (from 1)
 E HiCount||Places filled
 
-@registry|BoosterRegistro|Files|life,hiddenext|Settings in the Windows registry, under Software\BoosterClick
+@registry|BoosterRegistry|Files|life,hiddenext|Settings in the Windows registry, under Software\BoosterClick
 P key|Subkey|text|MyApp
 C has|Values|Value {0} exists|s
 A setkey|Values|Use subkey {0}|s
@@ -697,7 +697,7 @@ A del|Values|Delete value {0}|s
 E RegValue|name$|Stored number
 E RegString$|name$|Stored string
 
-@hash|BoosterCódigo|Data|life,hiddenext|Base64, URL encoding and checksums
+@hash|BoosterHash|Data|life,hiddenext|Base64, URL encoding and checksums
 E Base64$|text$|Encodes to base64
 E Unbase64$|text$|Decodes base64
 E UrlEncode$|text$|Encodes for web addresses
@@ -778,7 +778,7 @@ E ListCount||Number of lines
 E ListData|n|Number attached to a line
 E FindLine|text$|Line containing a text, or -1
 @combo|Combo Box|Interface|=list|List that drops down when clicked
-@tree|BoosterÁrbol|Interface|pos,vis,life,control|Tree; each indentation level is a child node
+@tree|BoosterTree|Interface|pos,vis,life,control|Tree; each indentation level is a child node
 P lines|Nodes|list|Root; Child
 P w|Width|num|180
 P h|Height|num|160
@@ -792,7 +792,7 @@ E SelNode||Selected node
 E NodeText$|n|Text of a node
 E NodeParent|n|Parent of a node, or 0
 E NodeCount||Number of nodes
-@slider|BoosterDeslizador|Interface|pos,vis,life,control|Value control or progress bar
+@slider|BoosterSlider|Interface|pos,vis,life,control|Value control or progress bar
 P min|Minimum|num|0
 P max|Maximum|num|100
 P init|Initial value|num|0
@@ -807,7 +807,7 @@ A setmax|Value|Set maximum to {0}|e
 A enable|State|Enable|
 A disable|State|Disable|
 E SliderValue||Value
-@popup|BoosterMenú|Interface|life,hiddenext|Popup menu
+@popup|BoosterMenu|Interface|life,hiddenext|Popup menu
 P lines|Options|list|Open;Save
 T chosen|Menu|An option of {o} is selected|
 T chosenn|Menu|Option {0} of {o} is selected|e
@@ -838,7 +838,7 @@ A setback|Appearance|Set background to {0}|e
 A setcolor|Appearance|Set text color to {0}|e
 A setsize|Appearance|Resize to {0} x {1}|e,e
 E PanelText$||Text
-@dialog|BoosterDiálogos|Interface|life,hiddenext|System dialogs for files and messages
+@dialog|BoosterDialogs|Interface|life,hiddenext|System dialogs for files and messages
 T ok|Result|A dialog of {o} is accepted|
 T cancel|Result|A dialog of {o} is cancelled|
 A open|Files|Ask for a file to open, filter {0}|s
@@ -848,7 +848,7 @@ A message|Messages|Show message {1} with title {0}|s,s
 A ask|Messages|Ask {1} with title {0}|s,s
 E DialogFile$||Chosen path
 
-@picture|BoosterImagen|Graphics|pos,vis,life,val,geo|Image loaded from a file at runtime
+@picture|BoosterImage|Graphics|pos,vis,life,val,geo|Image loaded from a file at runtime
 P image|Initial image|image|
 P w|Width (0 = original)|num|0
 P h|Height (0 = original)|num|0
@@ -861,7 +861,7 @@ A flip|Image|Flip vertically|
 E ImageW||Original width
 E ImageH||Original height
 E PixelColor|x,y|Color of a pixel
-@surface|BoosterLienzo|Graphics|pos,vis,life,val,geo|Surface you draw on with events
+@surface|BoosterCanvas|Graphics|pos,vis,life,val,geo|Surface you draw on with events
 P w|Width|num|200
 P h|Height|num|150
 P back|Background|color|255,255,255
@@ -879,7 +879,7 @@ A resize|Canvas|Resize to {0} x {1}|e,e
 A load|File|Load image {0}|s
 A save|File|Save as PNG to {0}|s
 E SurfColor|x,y|Color of a pixel
-@particles|BoosterPartículas|Graphics|pos,vis,life,val,move|Particle emitter
+@particles|BoosterParticles|Graphics|pos,vis,life,val,move|Particle emitter
 P rate|Particles per second|num|60
 P plife|Lifetime (ms)|num|900
 P pspeed|Speed (pixels/s)|num|90
@@ -899,7 +899,7 @@ A setpangle|Emitter|Set angle to {0}|e
 A setpspeed|Emitter|Set speed to {0}|e
 A setcolor|Appearance|Set start color to {0}|e
 E NumParticles||Live particles
-@lens|BoosterPerspectiva|Graphics|pos,vis,life|Distorts what is underneath: waves, zoom, pixelation or blur
+@lens|BoosterLens|Graphics|pos,vis,life|Distorts what is underneath: waves, zoom, pixelation or blur
 P mode|Effect|choice[Horizontal waves;Vertical waves;Magnifier;Pixelate;Blur;Water mirror]|0
 P w|Width|num|200
 P h|Height|num|120
@@ -910,13 +910,13 @@ A setmode|Effects|Use effect number {0}|e
 A setamount|Effects|Set intensity to {0}|e
 A setsize|Effects|Resize to {0} x {1}|e,e
 E Amount||Intensity
-@capture|BoosterCaptura|Graphics|life,hiddenext|Saves the window image
+@capture|BoosterCapture|Graphics|life,hiddenext|Saves the window image
 T done|Capture|{o} completes a capture|
 A shot|Capture|Save the window as PNG to {0}|s
 A shotzone|Capture|Save zone {1} as PNG to {0}|s,z
 E ScreenColor|x,y|Color of a window pixel
 
-@layerobj|BoosterCapas|Games|life,hiddenext|Layer control at runtime
+@layerobj|BoosterLayers|Games|life,hiddenext|Layer control at runtime
 C lvisible|Layers|Layer {0} is visible|e
 A lshow|Layers|Show layer {0}|e
 A lhide|Layers|Hide layer {0}|e
@@ -929,14 +929,14 @@ E NLayers||Number of layers
 E LayerX|layer|X offset
 E LayerY|layer|Y offset
 E LayerName$|layer|Name of a layer
-@mover|BoosterArrastre|Games|pos,vis,life,val,move|Invisible platform that carries whatever is on top of it
+@mover|BoosterMover|Games|pos,vis,life,val,move|Invisible platform that carries whatever is on top of it
 P w|Width|num|64
 P h|Height|num|32
 P on|Active|bool|1
 A on|Carrying|Activate|
 A off|Carrying|Deactivate|
 A setsize|Carrying|Resize to {0} x {1}|e,e
-@direction|BoosterRumbo|Games|life,hiddenext|Angle, direction and distance calculations
+@direction|BoosterDirection|Games|life,hiddenext|Angle, direction and distance calculations
 E DirTo|x1,y1,x2,y2|Direction 0-31 between two points
 E AngTo|x1,y1,x2,y2|Angle between two points
 E DistTo|x1,y1,x2,y2|Distance between two points
@@ -945,14 +945,14 @@ E XFrom|angle,distance|X offset
 E YFrom|angle,distance|Y offset
 E DirToAngle|dir|Angle of a direction
 E AngleToDir|angle|Direction of an angle
-@easing|BoosterSuavizado|Games|life,hiddenext|Moves objects and calculates smooth easing curves
+@easing|BoosterEasing|Games|life,hiddenext|Moves objects and calculates smooth easing curves
 T finished|Movement|A movement of {o} finishes|
 A move|Movement|Move {0} to ({1}, {2}) in {3} ms with curve {4}|o,e,e,e,ch[linear;quadratic;cubic;sine;elastic;bounce;back]
 A stopall|Movement|Stop all movements|
 E Ease|curve,t|Curve (0-6) for t between 0 and 1
 E Lerp|a,b,t|Interpolation between a and b
 E Moving||Movements in progress
-@pathfind|BoosterRutas|Games|life,hiddenext|Shortest path search on a grid
+@pathfind|BoosterPathfinder|Games|life,hiddenext|Shortest path search on a grid
 P w|Columns|num|20
 P h|Rows|num|15
 P cell|Cell size|num|32
@@ -969,7 +969,7 @@ E PathX|n|Column of step n
 E PathY|n|Row of step n
 E CellX|x|Column of a coordinate
 E CellY|y|Row of a coordinate
-@gamepad|BoosterMando|Input|life,hiddenext|Game controllers with analog sticks
+@gamepad|BoosterGamepad|Input|life,hiddenext|Game controllers with analog sticks
 C connected|Controller|Controller {0} is connected|e
 C held|Buttons|Controller {0} holds {1}|e,ch[South;East;West;North;L1;R1;L2;R2;Select;Start;L3;R3;D-pad up;D-pad down;D-pad left;D-pad right]
 T down|Buttons|Controller {0} presses {1}|e,ch[South;East;West;North;L1;R1;L2;R2;Select;Start;L3;R3;D-pad up;D-pad down;D-pad left;D-pad right]
@@ -979,7 +979,7 @@ E PadLY|controller|Left stick Y
 E PadRX|controller|Right stick X
 E PadRY|controller|Right stick Y
 E PadName$|controller|Controller name
-@physics|BoosterFísica|Physics|life,hiddenext|Gravity and drag for the frame's physics movements
+@physics|BoosterPhysics|Physics|life,hiddenext|Gravity and drag for the frame's physics movements
 P gx|Horizontal gravity|num|0
 P gy|Vertical gravity|num|600
 P damp|Air resistance (%)|num|0
@@ -988,14 +988,14 @@ A setdamp|World|Set air resistance to {0} %|e
 A explode|Forces|Push from ({0}, {1}) with radius {2} and force {3}|e,e,e,e
 E GravX||Horizontal gravity
 E GravY||Vertical gravity
-@magnet|BoosterImán|Physics|pos,vis,life,val,move|Attracts or repels objects with physics movement
+@magnet|BoosterMagnet|Physics|pos,vis,life,val,move|Attracts or repels objects with physics movement
 P radius|Radius|num|150
 P force|Force (negative repels)|num|400
 P on|Active|bool|1
 A on|Magnet|Activate|
 A off|Magnet|Deactivate|
 A setforce|Magnet|Set force to {0}|e
-@fan|BoosterVentilador|Physics|pos,vis,life,val,move|Pushes physics objects within a zone
+@fan|BoosterFan|Physics|pos,vis,life,val,move|Pushes physics objects within a zone
 P w|Width|num|64
 P h|Height|num|160
 P angle|Wind angle|num|90
@@ -1004,7 +1004,7 @@ P on|Active|bool|1
 A on|Fan|Activate|
 A off|Fan|Deactivate|
 A setforce|Fan|Set force to {0}|e
-@download|BoosterDescarga|Network|life,hiddenext|Background GET and POST web requests
+@download|BoosterDownload|Network|life,hiddenext|Background GET and POST web requests
 T done|Request|{o} completes a request|
 T failed|Request|A request of {o} fails|
 C busy|Request|{o} is busy|
@@ -1014,7 +1014,7 @@ A tofile|Request|Download {0} to file {1}|s,s
 E Response$||Response text
 E Status||Response code
 E NetError$||Last error
-@net|BoosterRed|Network|life,hiddenext|Text messages between applications over TCP
+@net|BoosterNetwork|Network|life,hiddenext|Text messages between applications over TCP
 T connected|Connection|{o} connects|
 T closed|Connection|A connection of {o} is closed|
 T message|Messages|{o} receives a message|
@@ -1099,7 +1099,7 @@ E DialogLine||Current line (from 1)
 E DialogCount||Number of lines
 E DialogName$||Who is speaking
 E DialogText$||Text of the current line
-@inventory|BoosterInventario|Data|life,hiddenext|Items with quantities: backpack, resources or shop
+@inventory|BoosterInventory|Data|life,hiddenext|Items with quantities: backpack, resources or shop
 P items|Initial contents (name=quantity)|list|
 T changed|Inventory|Contents of {o} change|
 C has|Inventory|{o} has at least {1} of {0}|s,e
