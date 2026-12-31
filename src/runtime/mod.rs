@@ -1,5 +1,5 @@
 //! Motor de ejecución. `tick` avanza un paso y `draw` compone la imagen.
-mod acts; mod events; mod exprs; pub mod moves; pub mod sound; pub mod net;
+mod acts; mod events; mod exprs; mod extras; pub mod wall; pub mod moves; pub mod sound; pub mod net;
 use crate::{catalog::{self, TypeDef}, expr::*, gfx::*, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -34,7 +34,7 @@ pub struct Inst {
     pub anim: usize, pub forced: bool, pub frame: usize, pub frame_forced: bool, pub anim_speed: Option<i32>, pub anim_dir: Option<i32>, pub anim_acc: f64, pub anim_on: bool, pub anim_done: bool, pub loops: i32,
     pub fade: f64, pub inframe: bool, #[serde(skip)] pub cache: Option<Arc<Image>>, #[serde(skip)] pub custom: Option<Arc<Image>>,
 }
-pub struct Back { pub img: Arc<Image>, pub x: f64, pub y: f64, pub sx: f64, pub sy: f64, pub angle: f64, pub layer: usize, pub obstacle: Obstacle, pub ink: Ink, pub blend: i32, pub rgb: [u8; 3], pub shader: Shader, pub sp: f64, pub fine: bool, pub created: bool }
+pub struct Back { pub img: Arc<Image>, pub x: f64, pub y: f64, pub sx: f64, pub sy: f64, pub angle: f64, pub layer: usize, pub obstacle: Obstacle, pub ink: Ink, pub blend: i32, pub rgb: [u8; 3], pub shader: Shader, pub sp: f64, pub fine: bool, pub created: bool, pub scene: bool }
 #[derive(Default, Serialize, Deserialize)]
 pub struct Globals { pub values: Vec<Val>, pub strings: Vec<String>, pub score: [i32; 4], pub lives: [i32; 4], pub names: [String; 4], pub keys: Vec<Vec<String>>, pub shared: BTreeMap<String, Val>, pub objects: HashMap<ObjId, (Vec<Val>, Vec<String>, u32, Ext)> }
 #[derive(Clone, Copy, PartialEq, Debug)] pub enum Go { Frame(usize), Restart, RestartApp, End }
@@ -50,6 +50,7 @@ pub struct Rt {
     pub timer: f64, pub dt: f64, pub idle: f64, pub cam: (f64, f64), pub fw: f64, pub fh: f64, pub back: [u8; 3], pub fps: u32, pub paused: bool, pub resumed: bool, pub ended: bool, pub input: Input, pub(crate) ignore: [bool; 4], last_joy: [u8; 4],
     pub(crate) go: Option<Go>, trans: Option<Trans>, pub canvas: Canvas, pub fonts: Fonts, pub sound: sound::Mixer, pub title: Option<String>, pub want_full: Option<bool>, pub hide_mouse: bool, pub menu_state: HashMap<String, (bool, bool)>, pub popup: Option<(usize, f64, f64)>, pub question: Option<usize>,
     contacts: HashSet<(i32, i32)>, pub(crate) col_prev: Option<(usize, f64, f64)>, next_fixed: i32, next_z: i64, free: Vec<usize>, freed: Vec<usize>, pub(crate) rng: u64, had_lives: [bool; 4], pub log: Vec<String>, pub unhandled: BTreeSet<String>, pub headless: bool, nest: usize, pub prof: Vec<Prof>, pub profiling: bool, pub(crate) last_key: String, pub(crate) dropped: String, had_focus: bool, pub(crate) load: Option<Vec<u8>>, pub(crate) shots: Vec<(usize, PathBuf, Option<[i32; 4]>)>,
+    pub toasts: Vec<(String, f64)>, pub(crate) fx: extras::Fx, pub wall: wall::Wall,
 }
 pub(crate) fn rnd(s: &mut u64) -> f64 { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; (*s >> 11) as f64 / (1u64 << 53) as f64 }
 pub(crate) fn seed(n: i32) -> u64 { (n as u32 as u64).wrapping_add(1).wrapping_mul(0x9E3779B97F4A7C15) | 1 }
@@ -64,7 +65,7 @@ impl Rt {
         let mut quals: HashMap<ObjId, Vec<ObjId>> = HashMap::new(); for o in &app.objects { for q in &o.qualifiers { quals.entry(QUALIFIER_BASE + q).or_default().push(o.id); } }
         let mut r = Self { dir, frame_no: 0, g: Globals::default(), insts: vec![], by_obj: HashMap::new(), backs: vec![], layers: vec![], prog: Rc::new(Program::default()), names: Rc::new(names), quals, sel: Sel::new(), cur: None, trig: None, depth: 0, st: vec![], groups: vec![], loops: HashMap::new(), timed: vec![],
             timer: 0.0, dt: 16.0, idle: 0.0, cam: (0.0, 0.0), fw: 0.0, fh: 0.0, back: [255; 3], fps: app.fps.clamp(1, 1000), paused: false, resumed: false, ended: false, input: Input { focus: true, ..Default::default() }, ignore: [false; 4], last_joy: [0; 4], go: None, trans: None, canvas: Canvas::new(app.w as i32, app.h as i32), fonts: Fonts::new(), sound: sound::Mixer::new(headless), title: None, want_full: None, hide_mouse: false, menu_state: HashMap::new(), popup: None, question: None,
-            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], app };
+            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], toasts: vec![], fx: Default::default(), wall: wall::Wall::new(headless), app };
         r.init_globals(); r
     }
     fn init_globals(&mut self) {
@@ -77,7 +78,7 @@ impl Rt {
 
     pub fn start(&mut self, n: usize) {
         self.store_globals(); let n = n.min(self.app.frames.len() - 1); self.frame_no = n; let app = self.app.clone(); let f = &app.frames[n];
-        self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0;
+        self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0; self.toasts.clear(); self.fx = Default::default();
         self.prog = Rc::new(Program::compile(&app, n)); self.st = vec![Default::default(); self.prog.evs.len()]; self.groups = self.prog.groups.iter().map(|g| g.1).collect(); self.prof = vec![Prof::default(); self.prog.evs.len()];
         self.timer = 0.0; self.cam = (0.0, 0.0); self.fw = f.w as f64; self.fh = f.h as f64; self.back = f.back; self.paused = false; self.go = None; self.ignore = [false; 4]; self.had_lives = self.g.lives.map(|l| l > 0);
         if f.seed >= 0 { self.rng = seed(f.seed); }
@@ -91,7 +92,7 @@ impl Rt {
         if f.fade_in.kind != "none" && self.nest == 0 { let mut old = vec![0; self.canvas.px.len()]; old.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&[f.fade_in.color[0], f.fade_in.color[1], f.fade_in.color[2], 255])); self.trans = Some(Trans { kind: f.fade_in.kind.clone(), t: 0.0, ms: f.fade_in.ms.max(1) as f64, old, out: false, then: None, color: f.fade_in.color }); }
     }
     fn store_globals(&mut self) { for i in 0..self.insts.len() { if self.insts[i].alive && (self.def(i).global || self.def(i).flag("global")) { let t = &self.insts[i]; let mut e = t.ext.clone_data(); e.surf = None; self.g.objects.insert(t.obj, (t.values.clone(), t.strings.clone(), t.flags, e)); } } }
-    fn add_static(&mut self, d: &ObjectDef, i: &Instance) { let img = self.static_image(d); self.backs.push(Back { img, x: i.x, y: i.y, sx: i.sx, sy: i.sy, angle: i.angle, layer: i.layer, obstacle: OBSTACLES[(d.num("obstacle") as usize).min(3)].0, ink: d.ink, blend: d.blend, rgb: d.rgb, shader: shader(&d.shader), sp: d.shader_p, fine: d.fine, created: false }); }
+    fn add_static(&mut self, d: &ObjectDef, i: &Instance) { let img = self.static_image(d); self.backs.push(Back { img, x: i.x, y: i.y, sx: i.sx, sy: i.sy, angle: i.angle, layer: i.layer, obstacle: OBSTACLES[(d.num("obstacle") as usize).min(3)].0, ink: d.ink, blend: d.blend, rgb: d.rgb, shader: shader(&d.shader), sp: d.shader_p, fine: d.fine, created: false, scene: false }); }
     pub fn static_image(&self, d: &ObjectDef) -> Arc<Image> { static_image(&self.app, d) }
 
     pub fn create(&mut self, obj: ObjId, x: f64, y: f64, layer: usize) -> Option<usize> {
@@ -124,6 +125,7 @@ impl Rt {
             "pathfind" => { e.dim = [d.num("w").clamp(1.0, 2000.0) as usize, d.num("h").clamp(1.0, 2000.0) as usize, 1]; e.grid = vec![false; e.dim[0] * e.dim[1]]; } "physics" => { e.off = (d.num("gx"), d.num("gy")); e.val = d.num("damp"); } "magnet" | "fan" => e.val = d.num("force"),
             "subapp" => if self.nest < 3 { let mut s = Rt::build(self.app.clone(), self.dir.clone(), self.headless, self.nest + 1); s.canvas = Canvas::new((e.w as i32).clamp(1, 4096), (e.h as i32).clamp(1, 4096)); if d.flag("share") { s.g = self.g.clone(); } s.start((d.num("frame") as usize).saturating_sub(1)); e.sub = Some(Box::new(s)); }, _ => {}
         }
+        self.init_extra(d, t);
         if d.kind == "picture" { t.custom = self.app.images.get(&d.img("image")).cloned(); }
     }
     pub(crate) fn destroy(&mut self, i: usize) {
@@ -232,6 +234,7 @@ impl Rt {
         self.input = input;
         if let Some(t) = &mut self.trans { t.t += dt; if t.t < t.ms { return; } let t = self.trans.take().unwrap(); if let Some(g) = t.then { self.apply_go(g); return; } }
         if self.paused { if self.nest == 0 && !self.input.pressed.is_empty() { self.paused = false; self.resumed = true; } else { return; } }
+        let blocked = self.overlays(); if self.after() { return; } if blocked { self.reap(); return; }
         if let Some(q) = self.question { self.answer(q); if self.question.is_some() && self.def(q).flag("pause") { return; } }
         self.timer += dt; self.triggers(); if self.after() { return; }
         self.update_ext(); self.move_all(); if self.after() { return; }
@@ -245,7 +248,7 @@ impl Rt {
         self.fire_sys(SYS_STORY, "end"); if g == Go::End { self.fire_sys(SYS_STORY, "endapp"); } self.go = None; let f = self.frame().fade_out.clone();
         if f.kind != "none" && self.nest == 0 && !self.headless { self.draw(); self.trans = Some(Trans { kind: f.kind, t: 0.0, ms: f.ms.max(1) as f64, old: self.canvas.px.clone(), out: true, then: Some(g), color: f.color }); } else { self.apply_go(g); } true
     }
-    fn apply_go(&mut self, g: Go) { match g { Go::Frame(n) => if n < self.app.frames.len() { self.start(n) } else { self.fire_sys(SYS_STORY, "endapp"); self.ended = true; self.sound.stop_all(); }, Go::Restart => self.start(self.frame_no), Go::RestartApp => { self.insts.clear(); self.init_globals(); self.start(0) } Go::End => { self.ended = true; self.sound.stop_all(); } } }
+    fn apply_go(&mut self, g: Go) { match g { Go::Frame(n) => if n < self.app.frames.len() { self.start(n) } else { self.fire_sys(SYS_STORY, "endapp"); self.ended = true; self.sound.stop_all(); self.wall.finish(); }, Go::Restart => self.start(self.frame_no), Go::RestartApp => { self.insts.clear(); self.init_globals(); self.start(0) } Go::End => { self.ended = true; self.sound.stop_all(); self.wall.finish(); } } }
     fn answer(&mut self, q: usize) {
         if !self.input.clicks.iter().any(|c| c.0 == 0) { return; } let o = self.origin(self.insts[q].layer, q); let (x, y) = (self.input.mx + o.0 - self.insts[q].x, self.input.my + o.1 - self.insts[q].y); let e = &self.insts[q].ext; let (w, h, a) = (e.w, e.h, e.lines.clone());
         for n in 0..a.len() { let (y0, rh) = answer_row(h, a.len(), n); if x >= 8.0 && x < w - 8.0 && y >= y0 && y < y0 + rh - 4.0 { self.question = None; self.input.clicks.clear(); self.insts[q].ext.sel = n as i32 + 1; self.dirty(q); self.fire_inst(q, "answer", Val::I(n as i32 + 1)); self.fire_inst(q, if a[n].starts_with('*') { "correct" } else { "wrong" }, Val::I(0)); return; } }
@@ -321,6 +324,7 @@ impl Rt {
                     _ => { let (x, y, sx, sy, an, aa) = (t.x - ox, t.y - oy, t.sx, t.sy, t.angle, d.antialias || smooth_all); let off = t.ext.off; let pic = t.kind.id == "picture"; let im = self.image_of(i); if pic { let e = &self.insts[i].ext; let kx = if e.w > 0.0 { e.w / im.w as f64 } else { 1.0 }; let ky = if e.h > 0.0 { e.h / im.h as f64 } else { 1.0 }; self.canvas.image(&im, x + off.0, y + off.1, sx * kx, sy * ky, an, aa, &p); } else { self.canvas.image(&im, x, y, sx, sy, an, aa, &p); } } }
             }
         }
+        self.draw_overlays();
         if let Some(t) = &self.trans { let k = (t.t / t.ms).clamp(0.0, 1.0); let mut out = vec![]; let to; let b = if t.out { to = { let mut v = t.old.clone(); v.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&[t.color[0], t.color[1], t.color[2], 255])); v }; &to } else { &self.canvas.px }; transition(&t.kind, &t.old, b, self.canvas.w, self.canvas.h, k, &mut out); self.canvas.px = out; }
         for (i, p, z) in std::mem::take(&mut self.shots) { let z = z.unwrap_or([0, 0, self.canvas.w, self.canvas.h]); let (x0, y0, x1, y1) = (z[0].clamp(0, self.canvas.w), z[1].clamp(0, self.canvas.h), z[2].clamp(0, self.canvas.w), z[3].clamp(0, self.canvas.h)); if x1 > x0 && y1 > y0 { let mut im = Image::new((x1 - x0) as u32, (y1 - y0) as u32); for y in y0..y1 { for x in x0..x1 { let c = self.canvas.get(x, y); im.set(x - x0, y - y0, [c[0], c[1], c[2], 255]); } } match im.save_png(&p) { Ok(_) => if self.insts[i].alive { self.fire_inst(i, "done", Val::I(0)) }, Err(e) => self.log.push(format!("Captura: {e}")) } } }
     }

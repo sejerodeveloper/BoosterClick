@@ -148,6 +148,9 @@ pub const FUNCS: &[(&str, &str, &str)] = &[
     ("Val", "texto$", "Convierte texto a número"), ("Str$", "n", "Convierte número a texto"), ("FloatToString$", "n,cifras,decimales", "Número con formato fijo"), ("Hex$", "n", "Texto hexadecimal"), ("Bin$", "n", "Texto binario"), ("Chr$", "código", "Carácter por código"), ("Asc", "texto$", "Código del primer carácter"),
     ("Len", "texto$", "Longitud"), ("Left$", "texto$,n", "Primeros caracteres"), ("Right$", "texto$,n", "Últimos caracteres"), ("Mid$", "texto$,inicio,n", "Trozo de texto (inicio en 0)"), ("Upper$", "texto$", "Mayúsculas"), ("Lower$", "texto$", "Minúsculas"), ("Trim$", "texto$", "Quita espacios exteriores"),
     ("Find", "texto$,buscado$,desde", "Posición o -1"), ("ReverseFind", "texto$,buscado$,desde", "Última posición o -1"), ("Replace$", "texto$,busca$,pone$", "Reemplaza texto"), ("NewLine$", "", "Salto de línea"), ("StringToken$", "texto$,separadores$,n", "Elemento n de un texto separado"), ("TokenCount", "texto$,separadores$", "Cantidad de elementos"),
+    ("PadLeft$", "texto$,largo,relleno$", "Rellena por la izquierda hasta el largo"), ("PadRight$", "texto$,largo,relleno$", "Rellena por la derecha hasta el largo"), ("Capitalize$", "texto$", "Primera letra de cada palabra en mayúscula"), ("WordCount", "texto$", "Cantidad de palabras"),
+    ("Contains", "texto$,buscado$", "1 si lo contiene"), ("StartsWith", "texto$,comienzo$", "1 si empieza así"), ("EndsWith", "texto$,final$", "1 si termina así"), ("IsNumber", "texto$", "1 si es un número"),
+    ("FormatTime$", "ms", "Tiempo como mm:ss o h:mm:ss"), ("Thousands$", "n", "Entero con separador de miles"), ("Wrap", "v,mín,máx", "Da la vuelta dentro del intervalo"), ("Snap", "v,paso", "Ajusta al múltiplo más cercano"), ("Approach", "v,meta,paso", "Acerca un valor a la meta sin pasarse"), ("Percent", "parte,total", "Porcentaje de 0 a 100"),
 ];
 pub fn rgb(c: i32) -> [u8; 3] { [c as u8, (c >> 8) as u8, (c >> 16) as u8] }
 pub fn from_rgb(c: [u8; 3]) -> i32 { c[0] as i32 | (c[1] as i32) << 8 | (c[2] as i32) << 16 }
@@ -179,6 +182,16 @@ pub fn pure(name: &str, a: &[Val]) -> Option<Val> {
         "Upper$" => Val::S(s(0).to_uppercase()), "Lower$" => Val::S(s(0).to_lowercase()), "Trim$" => Val::S(s(0).trim().into()),
         "Find" => Val::I(find(&s(0), &s(1), n(2), false)), "ReverseFind" => Val::I(find(&s(0), &s(1), if a.len() > 2 { n(2) } else { i32::MAX }, true)), "Replace$" => { let b = s(1); Val::S(if b.is_empty() { s(0) } else { s(0).replace(&b, &s(2)) }) }
         "NewLine$" => Val::S("\r\n".into()), "StringToken$" => Val::S(tokens(&s(0), &s(1)).get(u(2)).unwrap_or(&"").to_string()), "TokenCount" => Val::I(tokens(&s(0), &s(1)).len() as i32),
+        "PadLeft$" | "PadRight$" => { let t = s(0); let fill = s(2).chars().next().unwrap_or(' '); let add: String = std::iter::repeat(fill).take(u(1).min(4096).saturating_sub(t.chars().count())).collect(); Val::S(if name == "PadLeft$" { add + &t } else { t + &add }) }
+        "Capitalize$" => { let mut start = true; Val::S(s(0).chars().map(|c| { let r: String = if start { c.to_uppercase().collect() } else { c.to_string() }; start = c.is_whitespace(); r }).collect()) }
+        "WordCount" => Val::I(s(0).split_whitespace().count() as i32), "Contains" => s(0).contains(&s(1)).into(), "StartsWith" => s(0).starts_with(&s(1)).into(), "EndsWith" => s(0).ends_with(&s(1)).into(),
+        "IsNumber" => s(0).trim().parse::<f64>().is_ok_and(f64::is_finite).into(),
+        "FormatTime$" => { let t = (f(0).max(0.0) / 1000.0) as u64; Val::S(if t >= 3600 { format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60) } else { format!("{:02}:{:02}", t / 60, t % 60) }) }
+        "Thousands$" => { let v = f(0).round() as i64; let d = v.unsigned_abs().to_string(); let mut o = String::new(); for (i, c) in d.chars().enumerate() { if i > 0 && (d.len() - i) % 3 == 0 { o.push('.'); } o.push(c); } Val::S(if v < 0 { format!("-{o}") } else { o }) }
+        "Wrap" => { let (v, lo, hi) = (f(0), f(1), f(2)); Val::num(if hi > lo { lo + (v - lo).rem_euclid(hi - lo) } else { lo }) }
+        "Snap" => { let st = f(1).abs(); Val::num(if st > 0.0 { (f(0) / st).round() * st } else { f(0) }) }
+        "Approach" => { let (v, to, st) = (f(0), f(1), f(2).abs()); Val::num(if v < to { (v + st).min(to) } else { (v - st).max(to) }) }
+        "Percent" => Val::num(if f(1) != 0.0 { f(0) * 100.0 / f(1) } else { 0.0 }),
         _ => return None,
     })
 }

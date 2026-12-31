@@ -299,6 +299,13 @@ E SubString$|índice|Texto global de la subaplicación
 
 @special|Especial|Sistema|system|
 C always|General|Siempre|
+A toast|Avisos|Mostrar el aviso {0} durante {1} ms|s,e
+A setbackimg|Fondo de la escena|Poner la imagen {0} de fondo ({1})|s,ch[Estirar;Mosaico;Centrar]
+A clearbackimg|Fondo de la escena|Quitar la imagen de fondo|
+A shake|Efectos de pantalla|Sacudir la pantalla {0} píxeles durante {1} ms|e,e
+A flashscreen|Efectos de pantalla|Destello del color {0} durante {1} ms|e,e
+A tint|Efectos de pantalla|Teñir la pantalla con el color {0} y opacidad {1} (0 a 255)|e,e
+A untint|Efectos de pantalla|Quitar el tinte de la pantalla|
 C never|General|Nunca|
 C once|Límites|Ejecutar este evento una sola vez|
 C oneact|Límites|Una sola acción mientras el evento se repite|
@@ -1022,3 +1029,87 @@ E Sender||Conexión del último mensaje
 E Peers||Cantidad de conexiones
 E NetError$||Último error
 E LocalIP$||Dirección local
+@popwin|Ventana emergente|Interfaz|life,hiddenext|Ventana con título, mensaje y botones sobre el juego, y avisos breves
+P title|Título|text|Aviso
+P text|Mensaje|multitext|¡Hola!
+P buttons|Botones|list|Aceptar;Cancelar
+P w|Ancho|num|320
+P position|Posición|choice[Centro;Arriba;Abajo;Arriba a la derecha;Abajo a la derecha]|0
+P size|Tamaño de letra|num|16
+P back|Fondo|color|250,250,250
+P color|Texto|color|20,20,20
+P accent|Color de la barra|color|52,101,164
+P pause|Pausar el juego mientras está abierta|bool|1
+P dim|Oscurecer el fondo|bool|1
+P autoclose|Cerrar sola a los (ms, 0 = no)|num|0
+P start|Abierta al empezar|bool|0
+T button|Ventana|Se pulsa un botón de {o}|
+T buttonn|Ventana|Se pulsa el botón número {0} de {o}|e
+T closed|Ventana|Se cierra {o}|
+C isopen|Ventana|{o} está abierta|
+A open|Ventana|Abrir|
+A openwith|Ventana|Abrir con el título {0} y el mensaje {1}|s,s
+A close|Ventana|Cerrar|
+A settitle|Ventana|Cambiar el título a {0}|s
+A settext|Ventana|Cambiar el mensaje a {0}|s
+A addbutton|Botones|Añadir el botón {0}|s
+A clearbuttons|Botones|Quitar todos los botones|
+A toast|Avisos|Mostrar el aviso {0} durante {1} ms|s,e
+E PopButton||Último botón pulsado (desde 1)
+E PopButtonText$||Texto del último botón pulsado
+E PopTitle$||Título
+E PopText$||Mensaje
+@wallpaper|Fondo de pantalla|Gráficos|life,hiddenext|Cambia el fondo del escritorio de Windows y lo restaura al terminar
+P style|Ajuste|choice[Rellenar;Ajustar;Estirar;Mosaico;Centrar]|0
+P keep|Dejarlo puesto al salir|bool|0
+P image|Imagen propia|image|
+T done|Fondo|Se ha cambiado el fondo con {o}|
+T error|Fondo|Falla {o}|
+A setfile|Fondo|Poner de fondo el archivo {0}|s
+A setimage|Fondo|Poner de fondo la imagen propia|
+A setscreen|Fondo|Poner de fondo la imagen actual del juego|
+A setcolor|Fondo|Poner de fondo el color {0}|e
+A restore|Fondo|Restaurar el fondo original|
+E WallpaperFile$||Archivo del fondo actual
+E WallError$||Último error
+@dialogue|Cuadro de diálogo|Juegos|life,hiddenext|Conversaciones con nombre, texto que se escribe solo y avance con clic
+P lines|Líneas (Nombre: texto)|list|Guía: ¡Bienvenido!;Guía: Haz clic para seguir.
+P speed|Letras por segundo (0 = al instante)|num|40
+P h|Alto|num|120
+P position|Posición|choice[Abajo;Arriba;Centro]|0
+P size|Tamaño de letra|num|18
+P back|Fondo|color|24,32,56
+P color|Texto|color|245,245,245
+P accent|Nombre|color|250,205,90
+P advance|Avanzar con clic, Espacio o Entrar|bool|1
+P pause|Pausar el juego mientras habla|bool|1
+P start|Abierto al empezar|bool|0
+T lineshown|Diálogo|Termina de escribirse una línea de {o}|
+T finished|Diálogo|Termina el diálogo de {o}|
+C isopen|Diálogo|{o} está abierto|
+C cmpline|Diálogo|La línea actual de {o} {0}|c
+A startdialog|Diálogo|Empezar desde el principio|
+A startat|Diálogo|Empezar en la línea {0}|e
+A say|Diálogo|Añadir y decir: {0} dice {1}|s,s
+A next|Diálogo|Avanzar|
+A close|Diálogo|Cerrar|
+A clearlines|Diálogo|Vaciar las líneas|
+A setspeed|Diálogo|Escribir a {0} letras por segundo|e
+E DialogLine||Línea actual (desde 1)
+E DialogCount||Cantidad de líneas
+E DialogName$||Quién habla
+E DialogText$||Texto de la línea actual
+@inventory|BoosterInventario|Datos|life,hiddenext|Objetos con cantidades: mochila, recursos o tienda
+P items|Contenido inicial (nombre=cantidad)|list|
+T changed|Inventario|Cambia el contenido de {o}|
+C has|Inventario|{o} tiene al menos {1} de {0}|s,e
+C empty|Inventario|{o} está vacío|
+A add|Inventario|Añadir {1} de {0}|s,e
+A remove|Inventario|Quitar {1} de {0}|s,e
+A setqty|Inventario|Fijar {0} en {1}|s,e
+A clear|Inventario|Vaciar|
+A save|Archivo|Guardar en {0}|s
+A load|Archivo|Cargar de {0}|s
+E ItemQty|nombre$|Cantidad de un elemento
+E ItemCount||Cantidad de elementos distintos
+E ItemName$|n|Nombre del elemento n (desde 1)

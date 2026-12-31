@@ -105,7 +105,7 @@ impl Rt {
         let Some(mut i) = t.inst else { return false };
         if t.id == "collide" { let o = Self::objp(p, 0); let Some(mut j) = t.other else { return false }; if !(self.is_a(i, c.obj) && self.is_a(j, o)) { std::mem::swap(&mut i, &mut j); if !(self.is_a(i, c.obj) && self.is_a(j, o)) { return false; } } if self.insts[i].obj == self.insts[j].obj { self.set_sel(c.obj, vec![i, j]); } else { self.set_sel(o, vec![j]); if is_qualifier(c.obj) || is_qualifier(o) { for m in self.members(c.obj) { if m != self.insts[j].obj { self.sel.insert(m, vec![]); } } let ob = self.insts[i].obj; self.sel.insert(ob, vec![i]); } else { self.set_sel(c.obj, vec![i]); } } return true; }
         if !self.is_a(i, c.obj) { return false; } self.set_sel(c.obj, vec![i]); self.cur = Some((i, 0));
-        let r = match t.id { "foreach" | "eachkey" | "pathnamed" => self.st(p, 0).eq_ignore_ascii_case(&t.val.s()), "leave" | "enter" => { let s = self.int(p, 0); s == 0 || s == t.ch } "animend" => self.int(p, 0) == t.ch, "answer" => self.cmp(p, 0, &t.val), "chosenn" => self.int(p, 0) == t.ch, "down" => self.int(p, 0) == t.val.i() && self.int(p, 1) == t.ch, _ => true };
+        let r = match t.id { "foreach" | "eachkey" | "pathnamed" => self.st(p, 0).eq_ignore_ascii_case(&t.val.s()), "leave" | "enter" => { let s = self.int(p, 0); s == 0 || s == t.ch } "animend" => self.int(p, 0) == t.ch, "answer" => self.cmp(p, 0, &t.val), "chosenn" | "buttonn" => self.int(p, 0) == t.ch, "down" => self.int(p, 0) == t.val.i() && self.int(p, 1) == t.ch, _ => true };
         self.cur = None; r
     }
     pub(crate) fn over(&mut self, o: ObjId) -> Vec<usize> { let (x, y) = (self.input.mx, self.input.my); self.selected(o).into_iter().filter(|i| self.insts[*i].visible && !self.insts[*i].dying && self.hit(*i, x, y)).collect() }
@@ -150,7 +150,7 @@ impl Rt {
             ("panel", "hover") => { let (x, y) = (self.input.mx, self.input.my); self.hit(i, x, y) } ("picture", "loaded") => self.insts[i].custom.is_some(), ("particles", "emitting") => self.insts[i].ext.on,
             ("layerobj", "lvisible") => { let n = self.int(p, 0); self.layers.get((n - 1) as usize).is_some_and(|l| l.visible) } ("pathfind", "found") => !self.insts[i].ext.path.is_empty(), ("pathfind", "blocked") => { let (x, y) = (self.int(p, 0), self.int(p, 1)); self.cell(i, x, y).map_or(true, |k| self.insts[i].ext.grid[k]) }
             ("gamepad", "connected") => { let n = self.int(p, 0); self.input.pads.get((n - 1) as usize).is_some() } ("gamepad", "held") => { let (n, b) = (self.int(p, 0), self.int(p, 1)); self.input.pads.get((n - 1) as usize).is_some_and(|g| g.held[(b as usize).min(15)]) }
-            ("download", "busy") => self.insts[i].ext.http.is_some(), ("net", "online") => self.insts[i].ext.net.as_ref().is_some_and(|n| n.peers() > 0), _ => return None,
+            ("download", "busy") => self.insts[i].ext.http.is_some(), ("net", "online") => self.insts[i].ext.net.as_ref().is_some_and(|n| n.peers() > 0), _ => return self.test_extra(i, c),
         })
     }
     fn cond_sys(&mut self, ev: usize, slot: usize, c: &CItem) -> Option<bool> {
@@ -175,3 +175,4 @@ impl Rt {
 }
 const DEEP: &str = "Demasiados eventos anidados: se ha cortado un bucle sin fin";
 fn seg_box(x0: f64, y0: f64, x1: f64, y1: f64, r: (f64, f64, f64, f64)) -> bool { let (mut a, mut b) = (0.0f64, 1.0f64); for (p, d, lo, hi) in [(x0, x1 - x0, r.0, r.2), (y0, y1 - y0, r.1, r.3)] { if d == 0.0 { if p < lo || p > hi { return false; } } else { let (t, u) = ((lo - p) / d, (hi - p) / d); a = a.max(t.min(u)); b = b.min(t.max(u)); } } a <= b }
+

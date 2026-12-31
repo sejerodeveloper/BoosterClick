@@ -93,3 +93,82 @@ fn add(i: i32, s: &str) -> Item { it(SYS_SPECIAL, "addgv", vec![Param::Choice(i)
     let mut n = 0; while r.frame_no == 0 && n < 400 { let f = r.all_of(fly); if let Some(f) = f.first() { let p = (r.insts[*f].x, r.insts[*f].y); let h = r.all_of(hero)[0]; r.insts[h].x = p.0; r.insts[h].y = p.1; r.g.lives[0] = 3; } r.tick(16.0, inp()); n += 1; } assert_eq!(r.frame_no, 1); assert_eq!(r.g.score[0], 70, "inicio {start}"); for _ in 0..60 { r.tick(16.0, inp()); } let m = r.insts.iter().find(|i| i.alive).unwrap(); assert!(m.ext.text.contains("70 puntos"), "{}", m.ext.text);
 }
 #[test] fn network_messages_arrive() { let mut h = net::Net::host(0).unwrap(); let mut c = net::Net::join("127.0.0.1".into(), h.port()); let mut got = vec![]; for i in 0..400 { for e in h.poll() { if let net::Ev::Msg(_, t) = e { got.push(t); } } for e in c.poll() { if let net::Ev::Open = e { c.send(None, "hola\nñ"); } } if !got.is_empty() || i == 399 { break; } std::thread::sleep(std::time::Duration::from_millis(5)); } assert_eq!(got, ["hola\nñ"]); }
+
+
+fn click(x: f64, y: f64) -> Input { Input { mx: x, my: y, clicks: vec![(0, false)], ..inp() } }
+fn key(k: &str) -> Input { Input { pressed: vec![k.into()], ..inp() } }
+fn s(t: &str) -> Param { e(&format!("\"{t}\"")) }
+
+#[test] fn popup_window_pauses_and_answers_buttons() {
+    let mut a = App::default(); let w = a.new_object("popwin"); put(&mut a, w, 0.0, 0.0);
+    a.frames[0].events = vec![
+        ev(vec![always()], vec![add(0, "1")]),
+        ev(vec![it(SYS_STORY, "start", vec![])], vec![it(w, "open", vec![])]),
+        ev(vec![it(w, "buttonn", vec![e("2")])], vec![set(1, "PopButton(\"Ventana emergente\")")]),
+    ];
+    let name = a.object(w).unwrap().name.clone(); if let Line::Event(x) = &mut a.frames[0].events[2] { x.acts = vec![set(1, &format!("PopButton(\"{name}\")"))]; }
+    let mut r = run(a, 10); let frozen = gv(&r, 0); r.tick(16.0, inp()); assert_eq!(gv(&r, 0), frozen, "la ventana pausa el juego");
+    r.draw(); r.tick(16.0, key("Escape")); assert_eq!(gv(&r, 1), Val::I(2), "Escape pulsa el último botón");
+    r.tick(16.0, inp()); assert_ne!(gv(&r, 0), frozen, "al cerrar sigue el juego");
+}
+
+#[test] fn popup_button_answers_to_the_mouse() {
+    let mut a = App::default(); let w = a.new_object("popwin"); put(&mut a, w, 0.0, 0.0);
+    a.object_mut(w).unwrap().props.insert("start".into(), PVal::B(true)); a.object_mut(w).unwrap().props.insert("buttons".into(), PVal::L(vec!["Listo".into()]));
+    a.frames[0].events = vec![ev(vec![it(w, "button", vec![])], vec![add(0, "1")])];
+    let mut r = run(a, 2); r.draw(); let (cw, ch) = (r.canvas.w, r.canvas.h);
+    // Se busca el botón recorriendo la ventana de abajo hacia arriba.
+    let mut y = ch - 4; while y > 0 && gv(&r, 0) == Val::I(0) { for x in (0..cw).step_by(40) { r.tick(1.0, click(x as f64, y as f64)); if gv(&r, 0) != Val::I(0) { break; } } y -= 12; }
+    assert_eq!(gv(&r, 0), Val::I(1));
+}
+
+#[test] fn dialogue_types_advances_and_finishes() {
+    let mut a = App::default(); let d = a.new_object("dialogue"); put(&mut a, d, 0.0, 0.0);
+    a.object_mut(d).unwrap().props.insert("lines".into(), PVal::L(vec!["Ana: Hola".into(), "Beto: Chau".into()]));
+    a.frames[0].events = vec![
+        ev(vec![it(SYS_STORY, "start", vec![])], vec![it(d, "startdialog", vec![])]),
+        ev(vec![it(d, "lineshown", vec![])], vec![add(0, "1")]),
+        ev(vec![it(d, "finished", vec![])], vec![add(1, "1")]),
+    ];
+    let mut r = run(a, 60); assert_eq!(gv(&r, 0), Val::I(1), "primera línea escrita");
+    r.draw(); r.tick(16.0, key("Space")); for _ in 0..60 { r.tick(16.0, inp()); } assert_eq!(gv(&r, 0), Val::I(2));
+    r.tick(16.0, key("Enter")); assert_eq!(gv(&r, 1), Val::I(1), "terminó");
+}
+
+#[test] fn inventory_counts_saves_and_loads() {
+    let mut a = App::default(); let v = a.new_object("inventory"); put(&mut a, v, 0.0, 0.0); let n = a.object(v).unwrap().name.clone();
+    let file = format!("inv-{}.json", std::process::id());
+    a.frames[0].events = vec![ev(vec![it(SYS_STORY, "start", vec![])], vec![
+        it(v, "add", vec![s("madera"), e("5")]), it(v, "remove", vec![s("madera"), e("2")]), it(v, "add", vec![s("oro"), e("1")]),
+        it(v, "save", vec![s(&file)]), it(v, "clear", vec![]), set(0, &format!("ItemCount(\"{n}\")")), it(v, "load", vec![s(&file)]),
+        set(1, &format!("ItemQty(\"{n}\",\"madera\")")), set(2, &format!("ItemName$(\"{n}\",2)")),
+    ])];
+    let r = run(a, 2); assert_eq!(gv(&r, 0), Val::I(0)); assert_eq!(gv(&r, 1), Val::I(3)); assert_eq!(gv(&r, 2), Val::from("oro"));
+    let _ = std::fs::remove_file(std::env::temp_dir().join(file));
+}
+
+#[test] fn wallpaper_and_screen_effects() {
+    let mut a = App::default(); let w = a.new_object("wallpaper"); put(&mut a, w, 0.0, 0.0);
+    a.frames[0].events = vec![
+        ev(vec![it(SYS_STORY, "start", vec![])], vec![it(w, "setcolor", vec![e("RGB(10,20,30)")]), it(SYS_SPECIAL, "tint", vec![e("RGB(255,0,0)"), e("255")]), it(SYS_SPECIAL, "toast", vec![s("Guardado"), e("100")])]),
+        ev(vec![it(w, "done", vec![])], vec![add(0, "1")]),
+    ];
+    let mut r = run(a, 1); assert!(r.wall.applied.is_some()); assert_eq!(gv(&r, 0), Val::I(1)); assert_eq!(r.toasts.len(), 1);
+    r.draw(); assert_eq!(r.canvas.get(1, r.canvas.h - 1), [255, 0, 0]);
+    for _ in 0..20 { r.tick(16.0, inp()); } assert!(r.toasts.is_empty(), "el aviso se va solo");
+}
+
+#[test] fn scene_background_image() {
+    let file = std::env::temp_dir().join(format!("fondo-{}.png", std::process::id()));
+    Image::filled(4, 4, [0, 200, 0, 255]).save_png(&file).unwrap();
+    let mut a = App::default();
+    a.frames[0].events = vec![ev(vec![it(SYS_STORY, "start", vec![])], vec![it(SYS_SPECIAL, "setbackimg", vec![s(&file.display().to_string()), Param::Choice(0)])])];
+    let mut r = run(a, 1); r.draw(); assert_eq!(r.canvas.get(100, 100), [0, 200, 0]); let _ = std::fs::remove_file(file);
+}
+
+#[test] fn new_text_functions() {
+    let mut a = App::default();
+    let cases = [("PadLeft$(\"7\",3,\"0\")", "007"), ("Capitalize$(\"hola mundo\")", "Hola Mundo"), ("FormatTime$(65000)", "01:05"), ("Thousands$(-1234567)", "-1.234.567"), ("Str$(Wrap(370,0,360))", "10"), ("Str$(Approach(0,10,3))", "3"), ("Str$(Percent(1,4))", "25")];
+    a.frames[0].events = vec![ev(vec![it(SYS_STORY, "start", vec![])], cases.iter().enumerate().map(|(i, c)| set(i as i32, c.0)).collect())];
+    let r = run(a, 1); for (i, c) in cases.iter().enumerate() { assert_eq!(gv(&r, i).s(), c.1, "{}", c.0); }
+}
