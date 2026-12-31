@@ -8,8 +8,6 @@
 
 **BoosterClick** is a visual creator for games and applications: place objects in a scene, give them movement, and define what happens with a table of conditions and actions, without writing code.
 
-> The application interface is currently in Spanish.
-
 ![Scene editor](docs/img/escena.png)
 
 ## Features
@@ -46,7 +44,7 @@
    cargo run --release
    ```
 
-3. In the editor, *Archivo > Abrir el proyecto de ejemplo* (File > Open the sample project) loads a demo.
+3. In the editor, *File > Open the example project* loads a demo.
 
 The first build downloads the dependencies and may take several minutes. Run the tests with `cargo test`.
 

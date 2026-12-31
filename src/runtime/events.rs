@@ -1,4 +1,4 @@
-//! Compilación y evaluación de eventos.
+//! Event compilation and evaluation.
 use super::*;
 
 #[derive(Debug)] pub enum CP { E(Ast), C(Cmp, Ast), R(Param) }
@@ -13,8 +13,8 @@ const LIMITS: [&str; 4] = ["once", "oneact", "repeat", "every"];
 impl Program {
     pub fn compile(app: &App, frame: usize) -> Self {
         let mut p = Self { defs: app.objects.iter().map(|o| (o.id, Rc::new(o.clone()))).collect(), ..Default::default() }; let f = &app.frames[frame];
-        let mut top = vec![]; p.lines(app, &f.events, &[], &mut top, "Escena", false);
-        if f.include_frame > 0 && f.include_frame as usize != frame + 1 { if let Some(o) = app.frames.get(f.include_frame as usize - 1) { p.lines(app, &o.events, &[], &mut top, "Escena incluida", false); } }
+        let mut top = vec![]; p.lines(app, &f.events, &[], &mut top, "Frame", false);
+        if f.include_frame > 0 && f.include_frame as usize != frame + 1 { if let Some(o) = app.frames.get(f.include_frame as usize - 1) { p.lines(app, &o.events, &[], &mut top, "Included frame", false); } }
         if f.global_events { p.lines(app, &app.gevents, &[], &mut top, "Global", false); }
         for o in &app.objects { for b in &o.behaviours { p.lines(app, &b.events, &[], &mut top, &format!("{} / {}", o.name, b.name), false); } }
         p.top = top; let mut pairs = vec![];
@@ -31,7 +31,7 @@ impl Program {
         } }
     }
     fn item(&mut self, app: &App, it: &Item, act: bool, label: &str) -> CItem {
-        let kind = catalog::get(app.obj_kind(it.obj)); let ace = if act { kind.act(&it.id) } else { kind.cond(&it.id) }; if ace.is_none() { self.errors.push(format!("{label}: «{}» no existe en {}", it.id, kind.name)); }
+        let kind = catalog::get(app.obj_kind(it.obj)); let ace = if act { kind.act(&it.id) } else { kind.cond(&it.id) }; if ace.is_none() { self.errors.push(format!("{label}: \"{}\" does not exist in {}", it.id, kind.name)); }
         let mut ast = |s: &str| crate::expr::parse(s).unwrap_or_else(|e| { self.errors.push(format!("{label}: {s}: {e}")); Ast::Lit(Val::I(0)) });
         let mut p: Vec<CP> = it.p.iter().map(|p| match p { Param::Expr(e) => CP::E(ast(e)), Param::Cmp(c, e) => CP::C(*c, ast(e)), o => CP::R(o.clone()) }).collect();
         if let Some(a) = ace { while p.len() < a.params.len() { p.push(match catalog::default_param(&a.params[p.len()], app) { Param::Expr(e) => CP::E(crate::expr::parse(&e).unwrap()), Param::Cmp(c, e) => CP::C(c, crate::expr::parse(&e).unwrap()), o => CP::R(o) }); } }
@@ -57,7 +57,7 @@ impl Rt {
     pub(crate) fn fire_inst(&mut self, i: usize, id: &'static str, val: Val) { self.fire(Trig { obj: self.insts[i].obj, id, inst: Some(i), ch: val.i(), val, ..Default::default() }); }
     pub fn control_event(&mut self, i: usize, id: &'static str) { self.fire_inst(i, id, Val::I(0)); }
     pub fn menu_choice(&mut self, i: usize, n: i32) { self.fire_inst(i, "chosenn", Val::I(n)); }
-    /// Ejecuta ahora mismo los eventos que empiezan por esta condición disparada.
+    /// Runs right away the events that start with this triggered condition.
     pub(crate) fn fire(&mut self, t: Trig) {
         let prog = self.prog.clone(); let Some(l) = prog.index.get(t.id) else { return }; if self.depth > 60 { if self.log.last().map(String::as_str) != Some(DEEP) { self.log.push(DEEP.into()); } return; }
         self.depth += 1; let s = (std::mem::take(&mut self.sel), self.cur.take(), self.trig.replace(t.clone()));
@@ -74,7 +74,7 @@ impl Rt {
             let is_trig = conds[0].trig; if fired { if !is_trig && ev.branches.iter().any(|x| x[0].trig) || !is_trig { continue; } } else if is_trig { continue; }
             self.sel = base.clone(); let mut ok = true;
             for (k, c) in conds.iter().enumerate() { if c.obj == SYS_SPECIAL && LIMITS.contains(&c.id.as_str()) { continue; } let r = if c.trig { if k == 0 && fired { self.trigger(c) } else { false } } else { self.cond(n, b * 1000 + k, c) }; if !r { ok = false; break; } }
-            // Los limitadores se comprueban al final: dependen de que el resto se cumpla.
+            // Limiters are checked last: they depend on the rest being true.
             if ok { for c in conds.iter().filter(|c| c.obj == SYS_SPECIAL && LIMITS.contains(&c.id.as_str())) { if !(self.limit(n, c) != c.not) { ok = false; break; } } } else if !is_trig { self.st[n].prev = false; }
             if ok { let s = std::mem::take(&mut self.sel); acc = Some(match acc { None => s, Some(mut a) => { if ev.logical { a.clear(); } else { for (o, l) in s { let all = self.all_of(o); let v = a.entry(o).or_insert_with(|| { let _ = &all; vec![] }); for i in l { if !v.contains(&i) { v.push(i); } } } } a } }); }
         }
@@ -173,6 +173,6 @@ impl Rt {
     pub fn total(&self) -> i32 { self.by_obj.values().map(Vec::len).sum::<usize>() as i32 }
     fn pick_only(&mut self, l: &[usize]) { let ids: Vec<ObjId> = self.by_obj.keys().copied().collect(); for o in ids { let v = l.iter().copied().filter(|i| self.insts[*i].obj == o).collect(); self.sel.insert(o, v); } }
 }
-const DEEP: &str = "Demasiados eventos anidados: se ha cortado un bucle sin fin";
+const DEEP: &str = "Too many nested events: an endless loop was stopped";
 fn seg_box(x0: f64, y0: f64, x1: f64, y1: f64, r: (f64, f64, f64, f64)) -> bool { let (mut a, mut b) = (0.0f64, 1.0f64); for (p, d, lo, hi) in [(x0, x1 - x0, r.0, r.2), (y0, y1 - y0, r.1, r.3)] { if d == 0.0 { if p < lo || p > hi { return false; } } else { let (t, u) = ((lo - p) / d, (hi - p) / d); a = a.max(t.min(u)); b = b.min(t.max(u)); } } a <= b }
 

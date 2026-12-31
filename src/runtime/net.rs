@@ -1,4 +1,4 @@
-//! Mensajes TCP sin bloqueo: cada mensaje es una línea con un texto JSON.
+//! Non-blocking TCP messages: each message is a line holding a JSON string.
 use std::{io::{ErrorKind::WouldBlock, Read, Write}, net::{TcpListener, TcpStream, ToSocketAddrs}, sync::mpsc, time::Duration};
 pub enum Ev { Open, Closed, Msg(usize, String), Error(String) }
 struct Peer { id: usize, s: TcpStream, inb: Vec<u8>, out: Vec<u8> }
@@ -7,7 +7,7 @@ const LIMIT: usize = 4 << 20;
 impl Net {
     pub fn host(port: u16) -> Result<Self, String> { let l = TcpListener::bind(("0.0.0.0", port)).map_err(|e| e.to_string())?; l.set_nonblocking(true).map_err(|e| e.to_string())?; Ok(Self { listen: Some(l), ..Default::default() }) }
     pub fn port(&self) -> u16 { self.listen.as_ref().and_then(|l| l.local_addr().ok()).map_or(0, |a| a.port()) }
-    pub fn join(host: String, port: u16) -> Self { let (tx, rx) = mpsc::channel(); std::thread::spawn(move || { let r = (host.as_str(), port).to_socket_addrs().map_err(|e| e.to_string()).and_then(|mut a| a.next().ok_or("Dirección no encontrada".to_string())).and_then(|a| TcpStream::connect_timeout(&a, Duration::from_secs(5)).map_err(|e| e.to_string())); let _ = tx.send(r); }); Self { joining: Some(rx), ..Default::default() } }
+    pub fn join(host: String, port: u16) -> Self { let (tx, rx) = mpsc::channel(); std::thread::spawn(move || { let r = (host.as_str(), port).to_socket_addrs().map_err(|e| e.to_string()).and_then(|mut a| a.next().ok_or("Address not found".to_string())).and_then(|a| TcpStream::connect_timeout(&a, Duration::from_secs(5)).map_err(|e| e.to_string())); let _ = tx.send(r); }); Self { joining: Some(rx), ..Default::default() } }
     pub fn peers(&self) -> usize { self.peers.len() }
     fn add(&mut self, s: TcpStream) { let _ = s.set_nonblocking(true); let _ = s.set_nodelay(true); self.next += 1; self.peers.push(Peer { id: self.next, s, inb: vec![], out: vec![] }); }
     pub fn send(&mut self, to: Option<usize>, t: &str) { let mut b = serde_json::to_vec(t).unwrap_or_default(); b.push(b'\n'); for p in &mut self.peers { if to.map_or(true, |i| i == p.id) { p.out.extend(&b); } } }

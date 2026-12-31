@@ -1,4 +1,4 @@
-//! Compositor por software: imágenes, texto y efectos de tinta.
+//! Software compositor: images, text and ink effects.
 use crate::model::{Image, Ink};
 use std::collections::HashMap;
 
@@ -8,8 +8,13 @@ pub struct Paint { pub ink: Ink, pub alpha: f64, pub rgb: [u8; 3], pub shader: S
 impl Default for Paint { fn default() -> Self { Self { ink: Ink::Normal, alpha: 1.0, rgb: [255; 3], shader: Shader::None, sp: 0.5 } } }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Shader { None, Gray, Sepia, Bright, Contrast, Hue, Saturate, Posterize, Noise, Scanlines, Colorize }
-pub const SHADERS: [(&str, &str, Shader); 11] = [("", "Ninguno", Shader::None), ("gris", "Escala de grises", Shader::Gray), ("sepia", "Sepia", Shader::Sepia), ("brillo", "Brillo", Shader::Bright), ("contraste", "Contraste", Shader::Contrast), ("tono", "Girar tono", Shader::Hue), ("saturar", "Saturación", Shader::Saturate), ("posterizar", "Posterizar", Shader::Posterize), ("ruido", "Ruido", Shader::Noise), ("lineas", "Líneas de barrido", Shader::Scanlines), ("silueta", "Silueta", Shader::Colorize)];
-pub fn shader(n: &str) -> Shader { SHADERS.iter().find(|s| s.0 == n).map_or(Shader::None, |s| s.2) }
+pub const SHADERS: [(&str, &str, Shader); 11] = [("", "None", Shader::None), ("gray", "Grayscale", Shader::Gray), ("sepia", "Sepia", Shader::Sepia), ("brightness", "Brightness", Shader::Bright), ("contrast", "Contrast", Shader::Contrast), ("hue", "Hue shift", Shader::Hue), ("saturation", "Saturation", Shader::Saturate), ("posterize", "Posterize", Shader::Posterize), ("noise", "Noise", Shader::Noise), ("scanlines", "Scanlines", Shader::Scanlines), ("silhouette", "Silhouette", Shader::Colorize)];
+/// Current id of a filter; also accepts the ids used by the Spanish build.
+pub fn shader_id(n: &str) -> Option<&'static str> {
+    let n = match n { "gris" => "gray", "brillo" => "brightness", "contraste" => "contrast", "tono" => "hue", "saturar" => "saturation", "posterizar" => "posterize", "ruido" => "noise", "lineas" => "scanlines", "silueta" => "silhouette", n => n };
+    SHADERS.iter().find(|s| s.0 == n).map(|s| s.0)
+}
+pub fn shader(n: &str) -> Shader { shader_id(n).and_then(|n| SHADERS.iter().find(|s| s.0 == n)).map_or(Shader::None, |s| s.2) }
 
 fn apply_shader(s: Shader, p: f64, c: [f64; 3], x: i32, y: i32) -> [f64; 3] {
     let l = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
@@ -41,7 +46,7 @@ impl Canvas {
             d[k] = (b + (r - b) * a).round() as u8;
         }
     }
-    /// Dibuja con el punto base en (x, y), escala y ángulo en grados (antihorario).
+    /// Draws with the hot spot at (x, y), scale, and angle in degrees (counterclockwise).
     pub fn image(&mut self, im: &Image, x: f64, y: f64, sx: f64, sy: f64, ang: f64, smooth: bool, p: &Paint) {
         if sx == 0.0 || sy == 0.0 { return; }
         if sx == 1.0 && sy == 1.0 && ang == 0.0 {
@@ -69,7 +74,7 @@ pub fn bounds(im: &Image, x: f64, y: f64, sx: f64, sy: f64, ang: f64) -> (f64, f
     let (sn, cs) = ang.to_radians().sin_cos(); let q = [(l, t), (r, t), (l, b), (r, b)].map(|(u, v)| (x + u * cs + v * sn, y - u * sn + v * cs));
     (q.iter().map(|p| p.0).fold(f64::MAX, f64::min), q.iter().map(|p| p.1).fold(f64::MAX, f64::min), q.iter().map(|p| p.0).fold(f64::MIN, f64::max), q.iter().map(|p| p.1).fold(f64::MIN, f64::max))
 }
-/// Muestra el píxel de una imagen transformada en coordenadas de escena.
+/// Samples a pixel of a transformed image in frame coordinates.
 pub fn sample(im: &Image, x: f64, y: f64, sx: f64, sy: f64, ang: f64, px: i32, py: i32) -> [u8; 4] {
     if sx == 1.0 && sy == 1.0 && ang == 0.0 { return im.get(px - x.round() as i32 + im.hot.0, py - y.round() as i32 + im.hot.1); }
     if sx == 0.0 || sy == 0.0 { return [0; 4]; }
@@ -116,12 +121,12 @@ pub struct Fonts { map: HashMap<(String, bool, bool), Option<std::rc::Rc<fontdue
 pub struct TextStyle<'a> { pub font: &'a str, pub size: f64, pub bold: bool, pub italic: bool, pub color: [u8; 3], pub h: i32, pub v: i32 }
 impl Default for Fonts { fn default() -> Self { Self::new() } }
 impl Fonts {
-    pub fn new() -> Self { Self { map: HashMap::new(), glyphs: HashMap::new(), base: std::rc::Rc::new(fontdue::Font::from_bytes(epaint_default_fonts::UBUNTU_LIGHT, Default::default()).expect("fuente incluida")) } }
-    /// Archivos de fuentes instaladas: nombre visible (sin extensión).
+    pub fn new() -> Self { Self { map: HashMap::new(), glyphs: HashMap::new(), base: std::rc::Rc::new(fontdue::Font::from_bytes(epaint_default_fonts::UBUNTU_LIGHT, Default::default()).expect("bundled font")) } }
+    /// Installed font files: visible name (without extension).
     pub fn installed() -> Vec<String> { let mut v: Vec<String> = std::fs::read_dir(font_dir()).into_iter().flatten().flatten().filter_map(|e| { let p = e.path(); matches!(p.extension()?.to_str()?.to_lowercase().as_str(), "ttf" | "otf").then(|| p.file_stem()?.to_str().map(String::from)).flatten() }).collect(); v.sort(); v }
     fn get(&mut self, s: &TextStyle) -> std::rc::Rc<fontdue::Font> {
         let f = self.map.entry((s.font.into(), s.bold, s.italic)).or_insert_with(|| {
-            // Sin fuente elegida, negrita y cursiva usan Arial si está instalada.
+            // With no font chosen, bold and italic use Arial if it is installed.
             let base = if s.font.is_empty() { if s.bold || s.italic { "arial" } else { return None } } else { s.font };
             if base.contains(['/', '\\']) { return None; }
             let suf: &[&str] = match (s.bold, s.italic) { (true, true) => &["bi", "z", ""], (true, false) => &["bd", "b", ""], (false, true) => &["i", ""], _ => &[""] };
@@ -139,7 +144,7 @@ impl Fonts {
     }
     pub fn measure(&mut self, t: &str, s: &TextStyle) -> (f64, f64) { let f = self.get(s); let px = s.size.clamp(1.0, 500.0) as f32; (t.lines().map(|l| l.chars().map(|c| f.metrics(c, px).advance_width as f64).sum::<f64>()).fold(0.0, f64::max), t.lines().count().max(1) as f64 * self.line_h(s)) }
     pub fn line_h(&mut self, s: &TextStyle) -> f64 { let f = self.get(s); let px = s.size.clamp(1.0, 500.0) as f32; f.horizontal_line_metrics(px).map_or(px as f64 * 1.2, |m| m.new_line_size as f64).ceil() }
-    /// Dibuja texto ajustado dentro de un rectángulo de la imagen.
+    /// Draws wrapped text inside a rectangle of the image.
     pub fn draw(&mut self, im: &mut Image, t: &str, x: f64, y: f64, w: f64, h: f64, s: &TextStyle) {
         let lines = self.wrap(t, w, s); let lh = self.line_h(s); let f = self.get(s); let px = s.size.clamp(1.0, 500.0) as f32; let asc = f.horizontal_line_metrics(px).map_or(px, |m| m.ascent) as f64; let id = std::rc::Rc::as_ptr(&f) as usize;
         let mut cy = y + match s.v { 1 => (h - lh * lines.len() as f64) / 2.0, 2 => h - lh * lines.len() as f64, _ => 0.0 };
@@ -157,7 +162,7 @@ impl Fonts {
 }
 fn font_dir() -> std::path::PathBuf { std::path::PathBuf::from(std::env::var("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts") }
 
-/// Mezcla dos fotogramas para una transición; `t` va de 0 a 1.
+/// Blends two images for a transition; `t` goes from 0 to 1.
 pub fn transition(kind: &str, a: &[u8], b: &[u8], w: i32, h: i32, t: f64, out: &mut Vec<u8>) {
     out.resize(a.len(), 255); if a.len() != b.len() { out.clear(); out.extend_from_slice(b); return; }
     let (fw, fh) = (w as f64, h as f64);

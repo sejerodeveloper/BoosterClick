@@ -1,4 +1,4 @@
-//! Tema, iconos y piezas comunes.
+//! Theme, icons and shared widgets.
 use super::*;
 use egui::{pos2, vec2, CornerRadius, Rect, Stroke, StrokeKind};
 pub const TEAL: Color32 = Color32::from_rgb(52, 178, 166); pub const AMBER: Color32 = Color32::from_rgb(242, 176, 74);
@@ -11,8 +11,8 @@ pub fn title(ui: &mut egui::Ui, t: &str) { ui.add_space(4.0); ui.label(RichText:
 pub fn icon() -> egui::IconData { let mut i = Image::new(64, 64); crate::gfx::ellipse(&mut i, 2.0, 2.0, 60.0, 60.0, [52, 178, 166, 255], None); for (y, w) in [(16, 30), (28, 22), (40, 30)] { crate::gfx::rect(&mut i, 18, y, w, 8, [24, 32, 40, 255]); } crate::gfx::ellipse(&mut i, 42.0, 26.0, 12.0, 12.0, [242, 176, 74, 255], None); egui::IconData { rgba: i.px, width: 64, height: 64 } }
 pub fn color_image(i: &Image) -> egui::ColorImage { egui::ColorImage::from_rgba_unmultiplied([i.w as usize, i.h as usize], &i.px) }
 pub fn checker(p: &egui::Painter, r: Rect, s: f32) { p.rect_filled(r, 0.0, Color32::from_gray(150)); let (nx, ny) = (((r.width() / s).ceil() as i32).min(400), ((r.height() / s).ceil() as i32).min(400)); for y in 0..ny { for x in 0..nx { if (x + y) % 2 == 0 { p.rect_filled(Rect::from_min_size(r.min + vec2(x as f32 * s, y as f32 * s), vec2(s, s)).intersect(r), 0.0, Color32::from_gray(185)); } } } }
-pub fn cat_color(c: &str) -> Color32 { match c { "Juegos" => TEAL, "Interfaz" => Color32::from_rgb(98, 140, 220), "Datos" => Color32::from_rgb(200, 130, 200), "Gráficos" => AMBER, "Archivos" => Color32::from_rgb(150, 160, 110), "Física" => Color32::from_rgb(220, 110, 90), "Red" => Color32::from_rgb(90, 180, 220), "Entrada" => Color32::from_rgb(170, 140, 230), _ => Color32::from_rgb(130, 150, 160) } }
-/// Icono vectorial de un tipo de objeto.
+pub fn cat_color(c: &str) -> Color32 { match c { "Games" => TEAL, "Interface" => Color32::from_rgb(98, 140, 220), "Data" => Color32::from_rgb(200, 130, 200), "Graphics" => AMBER, "Files" => Color32::from_rgb(150, 160, 110), "Physics" => Color32::from_rgb(220, 110, 90), "Network" => Color32::from_rgb(90, 180, 220), "Input" => Color32::from_rgb(170, 140, 230), _ => Color32::from_rgb(130, 150, 160) } }
+/// Vector icon of an object type.
 pub fn type_icon(p: &egui::Painter, r: Rect, k: &catalog::TypeDef) {
     let c = cat_color(k.cat); p.rect_filled(r, r.width() * 0.2, c.gamma_multiply(0.28)); let w = r.width(); let at = |x: f32, y: f32| pos2(r.left() + x * w, r.top() + y * w); let s = Stroke::new((w / 14.0).max(1.0), c); let bx = |a: f32, b: f32, d: f32, e: f32| Rect::from_min_max(at(a, b), at(d, e)); let ln = |a, b, d, e| { p.line_segment([at(a, b), at(d, e)], s); };
     match k.id {
@@ -24,7 +24,7 @@ pub fn type_icon(p: &egui::Painter, r: Rect, k: &catalog::TypeDef) {
 }
 impl Editor {
     pub(crate) fn texture(&mut self, ctx: &egui::Context, i: ImgId) -> Option<egui::TextureHandle> { let im = self.app.images.get(&i)?; if let Some((a, t)) = self.tex.get(&i) { if Arc::ptr_eq(a, im) { return Some(t.clone()); } } let t = ctx.load_texture(format!("img{i}"), color_image(im), egui::TextureOptions::NEAREST); self.tex.insert(i, (im.clone(), t.clone())); Some(t) }
-    /// Textura con el aspecto de un objeto en el editor.
+    /// Texture showing how an object looks in the editor.
     pub(crate) fn thumb(&mut self, ctx: &egui::Context, o: ObjId) -> Option<(egui::TextureHandle, Vec2)> {
         let d = self.app.object(o)?; if let Some((c, t, s)) = self.thumbs.get(&o) { if c == d { return Some((t.clone(), *s)); } }
         if d.kind == "active" { let i = d.first_image()?; let t = self.texture(ctx, i)?; let s = t.size_vec2(); return Some((t, s)); }

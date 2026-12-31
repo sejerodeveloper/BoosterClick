@@ -1,4 +1,4 @@
-//! Modelo de datos de un proyecto BoosterClick (formato .bclick, JSON).
+//! Data model of a BoosterClick project (.bclick format, JSON).
 use base64::Engine;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::BTreeMap;
@@ -28,16 +28,19 @@ pub fn system_type(o: ObjId) -> Option<&'static str> {
 }
 pub fn system_name(o: ObjId) -> String {
     match o {
-        SYS_SPECIAL => "Especial".into(), SYS_SOUND => "Sonido".into(), SYS_STORY => "Guion de escenas".into(),
-        SYS_TIMER => "Temporizador".into(), SYS_CREATE => "Crear objetos".into(), SYS_INPUT => "Ratón y teclado".into(),
-        7..=10 => format!("Jugador {}", o - 6), _ => "?".into(),
+        SYS_SPECIAL => "Special".into(), SYS_SOUND => "Sound".into(), SYS_STORY => "Storyboard".into(),
+        SYS_TIMER => "Timer".into(), SYS_CREATE => "Create objects".into(), SYS_INPUT => "Mouse & keyboard".into(),
+        7..=10 => format!("Player {}", o - 6), _ => "?".into(),
     }
 }
 pub fn qualifier_name(app: &App, q: u32) -> String {
-    if let Some(n) = app.qualifier_names.get(&q) { return format!("Grupo.{n}"); }
-    const N: [&str; 12] = ["Jugador", "Aliados", "Enemigos", "Neutrales", "Proyectiles", "Bonus", "Obstáculos", "Puertas", "Vehículos", "Armas", "Interfaz", "Efectos"];
-    match N.get(q as usize) { Some(n) => format!("Grupo.{n}"), None => format!("Grupo.{q}") }
+    if let Some(n) = app.qualifier_names.get(&q) { return format!("Group.{n}"); }
+    match QUALIFIER_NAMES.get(q as usize) { Some(n) => format!("Group.{n}"), None => format!("Group.{q}") }
 }
+const QUALIFIER_NAMES: [&str; 12] = ["Player", "Allies", "Enemies", "Neutrals", "Projectiles", "Bonus", "Obstacles", "Doors", "Vehicles", "Weapons", "Interface", "Effects"];
+// Default names written by the Spanish build; only used to migrate old projects.
+const OLD_QUALIFIER_NAMES: [&str; 12] = ["Jugador", "Aliados", "Enemigos", "Neutrales", "Proyectiles", "Bonus", "Obstáculos", "Puertas", "Vehículos", "Armas", "Interfaz", "Efectos"];
+const OLD_ANIM_NAMES: [&str; 12] = ["Detenido", "Caminando", "Corriendo", "Apareciendo", "Desapareciendo", "Rebotando", "Disparando", "Saltando", "Cayendo", "Trepando", "Agachándose", "Levantándose"];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Image { pub w: u32, pub h: u32, pub px: Vec<u8>, pub hot: (i32, i32), pub act: (i32, i32) }
@@ -94,14 +97,14 @@ mod b64 {
     }
 }
 
-/// Valor de una propiedad de objeto.
+/// Value of an object property.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum PVal { B(bool), N(f64), S(String), C([u8; 3]), L(Vec<String>), I(ImgId) }
 
-pub const ANIM_NAMES: [&str; 12] = ["Detenido", "Caminando", "Corriendo", "Apareciendo", "Desapareciendo", "Rebotando", "Disparando", "Saltando", "Cayendo", "Trepando", "Agachándose", "Levantándose"];
+pub const ANIM_NAMES: [&str; 12] = ["Stopped", "Walking", "Running", "Appearing", "Disappearing", "Bouncing", "Shooting", "Jumping", "Falling", "Climbing", "Crouching", "Standing up"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct AnimDir { pub min_speed: i32, pub max_speed: i32, pub repeat: i32, /** 0 = bucle infinito */ pub back_to: usize, pub frames: Vec<ImgId> }
+pub struct AnimDir { pub min_speed: i32, pub max_speed: i32, pub repeat: i32, /** 0 = loop forever */ pub back_to: usize, pub frames: Vec<ImgId> }
 impl Default for AnimDir { fn default() -> Self { Self { min_speed: 50, max_speed: 50, repeat: 0, back_to: 0, frames: vec![] } } }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct Animation { pub name: String, pub dirs: BTreeMap<u8, AnimDir> }
@@ -113,7 +116,7 @@ pub struct PathNode { pub dx: f64, pub dy: f64, pub speed: f64, pub pause: f64, 
 impl Default for Movement { fn default() -> Self { Self::new("static") } }
 impl Movement {
     pub fn new(kind: &str) -> Self {
-        let mut m = Self { name: "Movimiento 1".into(), kind: kind.into(), p: BTreeMap::new(), dirs: 1, path: vec![] };
+        let mut m = Self { name: "Movement 1".into(), kind: kind.into(), p: BTreeMap::new(), dirs: 1, path: vec![] };
         for (k, _, d, ..) in crate::catalog::movement_params(kind) { m.p.insert(k.to_string(), *d); }
         m
     }
@@ -124,17 +127,17 @@ impl Movement {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Ink { #[default] Normal, SemiTransparent, Invert, Xor, And, Or, Add, Subtract, Mono }
-pub const INKS: [(Ink, &str); 9] = [(Ink::Normal, "Ninguno"), (Ink::SemiTransparent, "Semitransparente"), (Ink::Invert, "Invertido"), (Ink::Xor, "XOR"), (Ink::And, "AND"), (Ink::Or, "OR"), (Ink::Add, "Sumar"), (Ink::Subtract, "Restar"), (Ink::Mono, "Monocromo")];
+pub const INKS: [(Ink, &str); 9] = [(Ink::Normal, "None"), (Ink::SemiTransparent, "Semi-transparent"), (Ink::Invert, "Inverted"), (Ink::Xor, "XOR"), (Ink::And, "AND"), (Ink::Or, "OR"), (Ink::Add, "Add"), (Ink::Subtract, "Subtract"), (Ink::Mono, "Monochrome")];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Obstacle { #[default] None, Solid, Platform, Ladder }
-pub const OBSTACLES: [(Obstacle, &str); 4] = [(Obstacle::None, "Ninguno"), (Obstacle::Solid, "Obstáculo"), (Obstacle::Platform, "Plataforma"), (Obstacle::Ladder, "Escalera")];
+pub const OBSTACLES: [(Obstacle, &str); 4] = [(Obstacle::None, "None"), (Obstacle::Solid, "Obstacle"), (Obstacle::Platform, "Platform"), (Obstacle::Ladder, "Ladder")];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Transition { pub kind: String, pub ms: u32, pub color: [u8; 3] }
 impl Default for Transition { fn default() -> Self { Self { kind: "none".into(), ms: 500, color: [0, 0, 0] } } }
-pub const TRANSITIONS: [(&str, &str); 12] = [("none", "Ninguna"), ("fade", "Fundido"), ("mosaic", "Mosaico"), ("door", "Puerta"), ("bands", "Bandas"), ("line", "Barrido"), ("square", "Recuadro"), ("cells", "Celdas al azar"), ("zigzag", "Zigzag"), ("push", "Empujar"), ("zoom", "Zoom"), ("turn", "Giro")];
+pub const TRANSITIONS: [(&str, &str); 12] = [("none", "None"), ("fade", "Fade"), ("mosaic", "Mosaic"), ("door", "Door"), ("bands", "Bands"), ("line", "Wipe"), ("square", "Box"), ("cells", "Random cells"), ("zigzag", "Zigzag"), ("push", "Push"), ("zoom", "Zoom"), ("turn", "Spin")];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -151,7 +154,7 @@ pub struct ObjectDef {
 }
 impl Default for ObjectDef {
     fn default() -> Self {
-        Self { id: 0, name: String::new(), kind: "active".into(), props: BTreeMap::new(), anims: vec![], movements: vec![Movement { name: "Movimiento 1".into(), kind: "static".into(), p: BTreeMap::new(), dirs: 1, path: vec![] }],
+        Self { id: 0, name: String::new(), kind: "active".into(), props: BTreeMap::new(), anims: vec![], movements: vec![Movement { name: "Movement 1".into(), kind: "static".into(), p: BTreeMap::new(), dirs: 1, path: vec![] }],
             values: vec![], strings: vec![], flags: vec![], qualifiers: vec![], behaviours: vec![], visible: true, ink: Ink::Normal, blend: 0, rgb: [255; 3], antialias: false, transparent: true,
             shader: String::new(), shader_p: 0.5, follow_frame: true, destroy_far: false, inactive_far: false, fine: true, create_at_start: true, global: false, save_background: true,
             fade_in: Default::default(), fade_out: Default::default(), folder: String::new() }
@@ -178,11 +181,11 @@ fn one() -> f64 { 1.0 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Layer { pub name: String, pub visible: bool, pub locked: bool, pub cx: f64, pub cy: f64, pub wrap_h: bool, pub wrap_v: bool, pub ink: Ink, pub blend: i32, pub editor_visible: bool, pub save_background: bool }
-impl Default for Layer { fn default() -> Self { Self { name: "Capa 1".into(), visible: true, locked: false, cx: 1.0, cy: 1.0, wrap_h: false, wrap_v: false, ink: Ink::Normal, blend: 0, editor_visible: true, save_background: false } } }
+impl Default for Layer { fn default() -> Self { Self { name: "Layer 1".into(), visible: true, locked: false, cx: 1.0, cy: 1.0, wrap_h: false, wrap_v: false, ink: Ink::Normal, blend: 0, editor_visible: true, save_background: false } } }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Cmp { #[default] Eq, Ne, Le, Lt, Ge, Gt }
-pub const CMPS: [(Cmp, &str, &str); 6] = [(Cmp::Eq, "=", "Igual"), (Cmp::Ne, "<>", "Distinto"), (Cmp::Le, "<=", "Menor o igual"), (Cmp::Lt, "<", "Menor"), (Cmp::Ge, ">=", "Mayor o igual"), (Cmp::Gt, ">", "Mayor")];
+pub const CMPS: [(Cmp, &str, &str); 6] = [(Cmp::Eq, "=", "Equal"), (Cmp::Ne, "<>", "Different"), (Cmp::Le, "<=", "Less than or equal"), (Cmp::Lt, "<", "Less"), (Cmp::Ge, ">=", "Greater than or equal"), (Cmp::Gt, ">", "Greater")];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Param {
@@ -199,7 +202,7 @@ pub struct Group { pub title: String, pub active: bool, pub open: bool, pub pass
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Line { Event(Event), Comment { text: String, back: [u8; 3], fore: [u8; 3] }, Group(Group) }
 
-/// Recorre todas las condiciones y acciones de una lista de eventos.
+/// Visits every condition and action in a list of events.
 pub fn for_items(lines: &mut Vec<Line>, f: &mut dyn FnMut(&mut Item)) {
     for l in lines { match l {
         Line::Event(e) => { e.conds.iter_mut().for_each(&mut *f); e.acts.iter_mut().for_each(&mut *f); for_items(&mut e.children, f); }
@@ -227,7 +230,7 @@ pub struct Frame {
 }
 impl Default for Frame {
     fn default() -> Self {
-        Self { name: "Escena 1".into(), w: 640, h: 480, vw: 0, vh: 0, back: [255; 3], password: String::new(), layers: vec![Layer::default()], instances: vec![], events: vec![],
+        Self { name: "Frame 1".into(), w: 640, h: 480, vw: 0, vh: 0, back: [255; 3], password: String::new(), layers: vec![Layer::default()], instances: vec![], events: vec![],
             fade_in: Default::default(), fade_out: Default::default(), seed: -1, max_objects: 1000, global_events: true, title_in_caption: false, timer_moves: false, move_base: 60, outside_collisions: true, keep_display: false, include_frame: 0, hidden_columns: vec![] }
     }
 }
@@ -254,10 +257,10 @@ pub struct App {
 pub struct MenuItem { pub text: String, pub level: u32, pub shortcut: String, pub checked: bool, pub disabled: bool }
 impl Default for App {
     fn default() -> Self {
-        Self { format: 1, name: "Aplicación 1".into(), w: 640, h: 480, fps: 60, border: [0; 3], heading: true, resizable: true, maximized: false, no_minimize: false, no_maximize: false, disable_close: false, fullscreen: false, menu_bar: false,
+        Self { format: 1, name: "Application 1".into(), w: 640, h: 480, fps: 60, border: [0; 3], heading: true, resizable: true, maximized: false, no_minimize: false, no_maximize: false, disable_close: false, fullscreen: false, menu_bar: false,
             fit_inside: true, resize_display: true, antialias: false, vsync: true, machine_independent: false, run_minimized: false, multi_samples: true, sounds_over_frames: false, mute_unfocused: false,
             score: 0, lives: 3, players: vec![PlayerCtl::default(); 4], gvalues: vec![], gstrings: vec![], gevents: vec![],
-            author: String::new(), copyright: String::new(), description: String::new(), company: String::new(), version: "1.0.0.0".into(), language: "Español".into(), about: String::new(), help_file: String::new(), command_line: String::new(),
+            author: String::new(), copyright: String::new(), description: String::new(), company: String::new(), version: "1.0.0.0".into(), language: "English".into(), about: String::new(), help_file: String::new(), command_line: String::new(),
             debugger: true, profiler: false, menu: vec![], icon: 0, qualifier_names: BTreeMap::new(), objects: vec![], frames: vec![Frame::default()], images: BTreeMap::new(), sounds: vec![], binaries: vec![] }
     }
 }
@@ -266,9 +269,9 @@ impl App {
     pub fn object_mut(&mut self, id: ObjId) -> Option<&mut ObjectDef> { self.objects.iter_mut().find(|o| o.id == id) }
     pub fn add_image(&mut self, i: Image) -> ImgId { let id = self.images.keys().last().map_or(1, |k| k + 1); self.images.insert(id, Arc::new(i)); id }
     pub fn obj_name(&self, id: ObjId) -> String {
-        if is_qualifier(id) { qualifier_name(self, id - QUALIFIER_BASE) } else if id < FIRST_USER { system_name(id) } else { self.object(id).map_or("(eliminado)".into(), |o| o.name.clone()) }
+        if is_qualifier(id) { qualifier_name(self, id - QUALIFIER_BASE) } else if id < FIRST_USER { system_name(id) } else { self.object(id).map_or("(deleted)".into(), |o| o.name.clone()) }
     }
-    /// Tipo del catálogo; los cualificadores usan el tipo de su primer miembro.
+    /// Catalog type; qualifiers use the type of their first member.
     pub fn obj_kind(&self, id: ObjId) -> &str {
         if is_qualifier(id) { let q = id - QUALIFIER_BASE; return self.objects.iter().find(|o| o.qualifiers.contains(&q)).map_or("active", |o| &o.kind); }
         system_type(id).unwrap_or_else(|| self.object(id).map_or("", |o| &o.kind))
@@ -320,7 +323,7 @@ impl App {
         for f in &mut self.frames { f.instances.retain(|i| i.obj != id); }
         self.all_lines(&mut |ls| retain_items(ls, &|it| it.obj != id && !it.p.iter().any(|p| matches!(p, Param::Obj(o) if *o == id))));
     }
-    /// Elimina imágenes que nadie usa.
+    /// Removes images that nothing uses.
     pub fn collect_garbage(&mut self) {
         let mut used = std::collections::BTreeSet::from([self.icon]);
         for o in &self.objects {
@@ -333,18 +336,36 @@ impl App {
     pub fn save(&self, p: &std::path::Path) -> Result<(), String> {
         let mut c = self.clone(); c.collect_garbage();
         let s = serde_json::to_vec(&c).map_err(|e| e.to_string())?;
-        // Escritura atómica: un fallo a mitad no destruye el proyecto anterior.
+        // Atomic write: a failure halfway through does not destroy the previous project.
         let tmp = p.with_extension("bclick.tmp");
         std::fs::write(&tmp, s).and_then(|_| std::fs::rename(&tmp, p)).map_err(|e| e.to_string())
     }
     pub fn load(p: &std::path::Path) -> Result<Self, String> {
         let mut a: Self = serde_json::from_slice(&std::fs::read(p).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        if a.format > 1 { return Err("El proyecto se creó con una versión más nueva de BoosterClick".into()); }
+        if a.format > 1 { return Err("The project was made with a newer version of BoosterClick".into()); }
         if a.frames.is_empty() { a.frames.push(Frame::default()); }
         for f in &mut a.frames { if f.layers.is_empty() { f.layers.push(Layer::default()); } let n = f.layers.len(); for i in &mut f.instances { i.layer = i.layer.min(n - 1); } }
         a.players.resize(4, PlayerCtl::default());
         for pl in &mut a.players { let d = PlayerCtl::default().keys; while pl.keys.len() < 8 { pl.keys.push(d[pl.keys.len()].clone()); } }
+        a.migrate_spanish();
         Ok(a)
+    }
+    /// Projects saved by the Spanish build: translates default animation and shader names, and the
+    /// system object and qualifier names that expressions refer to. Safe to run on any project.
+    fn migrate_spanish(&mut self) {
+        for o in &mut self.objects {
+            for (i, an) in o.anims.iter_mut().enumerate().take(ANIM_NAMES.len()) { if an.name == OLD_ANIM_NAMES[i] { an.name = ANIM_NAMES[i].into(); } }
+            if let Some(id) = crate::gfx::shader_id(&o.shader) { o.shader = id.into(); }
+        }
+        let mut names = BTreeMap::new();
+        for i in SYS_PLAYER1..SYS_PLAYER1 + 4 { names.insert(format!("Jugador {}", i - 6), system_name(i)); }
+        for q in 0..NUM_QUALIFIERS {
+            let old = match self.qualifier_names.get(&q) { Some(n) => n.clone(), None => OLD_QUALIFIER_NAMES.get(q as usize).map_or_else(|| q.to_string(), |n| n.to_string()) };
+            names.entry(format!("Grupo.{old}")).or_insert_with(|| qualifier_name(self, q));
+        }
+        // An object that really has one of the old names keeps its references.
+        for o in &self.objects { names.remove(&o.name); }
+        self.all_lines(&mut |ls| for_items(ls, &mut |it| for p in &mut it.p { if let Param::Expr(e) | Param::Cmp(_, e) = p { if e.contains("Jugador ") || e.contains("Grupo.") { *e = crate::expr::map_object_names(e, &|n| names.get(n).cloned()); } } }));
     }
 }
 pub fn default_sprite() -> Image {

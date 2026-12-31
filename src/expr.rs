@@ -1,4 +1,4 @@
-//! Lenguaje de expresiones: análisis y evaluación.
+//! Expression language: parsing and evaluation.
 use std::fmt;
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -13,7 +13,7 @@ impl Val {
         let s = s.trim();
         if let Some(h) = s.strip_prefix("0x").or(s.strip_prefix("0X")) { return Val::I(i64::from_str_radix(h, 16).unwrap_or(0) as i32); }
         if let Some(h) = s.strip_prefix("0b").or(s.strip_prefix("0B")) { return Val::I(i64::from_str_radix(h, 2).unwrap_or(0) as i32); }
-        // Se acepta el prefijo numérico más largo ("12abc" vale 12).
+        // The longest numeric prefix is accepted ("12abc" is 12).
         let mut end = 0; let (mut dot, mut exp) = (false, false); let b = s.as_bytes();
         while end < b.len() { let c = b[end]; match c {
             b'0'..=b'9' => {} b'+' | b'-' if end == 0 || matches!(b[end - 1], b'e' | b'E') => {}
@@ -52,7 +52,7 @@ fn lex(s: &str) -> Result<Vec<(Tok, usize, usize)>, String> {
         if ch == '"' {
             i += 1; let mut t = String::new();
             loop { match c.get(i) {
-                None => return Err("Falta cerrar comillas".into()),
+                None => return Err("Missing closing quote".into()),
                 Some((_, '"')) => if c.get(i + 1).is_some_and(|x| x.1 == '"') { t.push('"'); i += 2 } else { i += 1; break },
                 Some((_, x)) => { t.push(*x); i += 1 }
             } }
@@ -63,13 +63,13 @@ fn lex(s: &str) -> Result<Vec<(Tok, usize, usize)>, String> {
                 if x.is_ascii_alphanumeric() && (radix || x.is_ascii_digit() || *x == 'e' || *x == 'E') || (*x == '.' && !radix) || (!radix && (*x == '-' || *x == '+') && matches!(c[i - 1].1, 'e' | 'E')) { i += 1 } else { break }
             }
             let t = &s[c[j].0..end(i)];
-            let v = if radix { Val::parse(t) } else if let Ok(v) = t.parse::<i32>() { Val::I(v) } else { Val::F(t.parse().map_err(|_| format!("Número no válido: {t}"))?) };
+            let v = if radix { Val::parse(t) } else if let Ok(v) = t.parse::<i32>() { Val::I(v) } else { Val::F(t.parse().map_err(|_| format!("Invalid number: {t}"))?) };
             out.push((Tok::Num(v), st, end(i)));
         } else if ch.is_alphabetic() || ch == '_' {
             while c.get(i).is_some_and(|x| x.1.is_alphanumeric() || x.1 == '_' || x.1 == '$') { i += 1 }
             out.push((Tok::Id(s[st..end(i)].into()), st, end(i)));
         } else if "+-*/(),^".contains(ch) { i += 1; out.push((Tok::Sym(ch), st, end(i))); }
-        else { return Err(format!("Símbolo inesperado «{ch}»")); }
+        else { return Err(format!("Unexpected symbol '{ch}'")); }
     }
     Ok(out)
 }
@@ -84,7 +84,7 @@ impl P {
         })
     }
     fn expr(&mut self, min: u8) -> Result<Ast, String> {
-        self.depth += 1; if self.depth > 200 { return Err("Expresión demasiado anidada".into()); }
+        self.depth += 1; if self.depth > 200 { return Err("Expression is nested too deeply".into()); }
         let mut l = self.unary()?;
         while let Some((o, p)) = self.op() { if p < min { break; } self.i += 1; let r = self.expr(p + 1)?; l = Ast::Bin(o, Box::new(l), Box::new(r)); }
         self.depth -= 1; Ok(l)
@@ -93,24 +93,26 @@ impl P {
         if self.sym('-') { let e = self.expr(6)?; return Ok(match e { Ast::Lit(Val::I(i)) => Ast::Lit(Val::I(i.wrapping_neg())), Ast::Lit(Val::F(f)) => Ast::Lit(Val::F(-f)), e => Ast::Neg(Box::new(e)) }); }
         if self.sym('+') { return self.unary(); }
         if matches!(self.t.get(self.i), Some(Tok::Id(s)) if s.eq_ignore_ascii_case("not")) { self.i += 1; return Ok(Ast::Not(Box::new(self.expr(6)?))); }
-        if self.sym('(') { let e = self.expr(0)?; return if self.sym(')') { Ok(e) } else { Err("Falta «)»".into()) }; }
-        let t = self.t.get(self.i).cloned().ok_or("Expresión incompleta")?; self.i += 1;
+        if self.sym('(') { let e = self.expr(0)?; return if self.sym(')') { Ok(e) } else { Err("Missing ')'".into()) }; }
+        let t = self.t.get(self.i).cloned().ok_or("Incomplete expression")?; self.i += 1;
         match t {
             Tok::Num(v) => Ok(Ast::Lit(v)), Tok::Str(s) => Ok(Ast::Lit(Val::S(s))),
-            Tok::Id(n) => { let mut a = vec![]; if self.sym('(') && !self.sym(')') { loop { a.push(self.expr(0)?); if self.sym(')') { break } if !self.sym(',') { return Err("Falta «,» o «)»".into()) } } } Ok(Ast::Call(n, a)) }
-            Tok::Sym(c) => Err(format!("«{c}» inesperado")),
+            Tok::Id(n) => { let mut a = vec![]; if self.sym('(') && !self.sym(')') { loop { a.push(self.expr(0)?); if self.sym(')') { break } if !self.sym(',') { return Err("Missing ',' or ')'".into()) } } } Ok(Ast::Call(n, a)) }
+            Tok::Sym(c) => Err(format!("Unexpected '{c}'")),
         }
     }
 }
 pub fn parse(s: &str) -> Result<Ast, String> {
     let mut p = P { t: lex(s)?.into_iter().map(|t| t.0).collect(), i: 0, depth: 0 };
-    let e = p.expr(0)?; if p.i < p.t.len() { return Err("Sobra texto al final".into()); } Ok(e)
+    let e = p.expr(0)?; if p.i < p.t.len() { return Err("Unexpected text at the end".into()); } Ok(e)
 }
-/// Cambia el nombre de un objeto cuando aparece como primer argumento de una llamada.
-pub fn rename_object(s: &str, old: &str, new: &str) -> String {
+/// Renames an object where it appears as the first argument of a call.
+pub fn rename_object(s: &str, old: &str, new: &str) -> String { map_object_names(s, &|n| (n == old).then(|| new.into())) }
+/// Like `rename_object`, with a function that returns the new name of each object to rename.
+pub fn map_object_names(s: &str, map: &dyn Fn(&str) -> Option<String>) -> String {
     let Ok(t) = lex(s) else { return s.into() }; let mut out = String::new(); let mut last = 0;
     for i in 2..t.len() { if let (Tok::Id(f), Tok::Sym('('), Tok::Str(o)) = (&t[i - 2].0, &t[i - 1].0, &t[i].0) {
-        if o == old && crate::catalog::is_object_expr(f) { out += &s[last..t[i].1]; out += &format!("\"{new}\""); last = t[i].2; }
+        if crate::catalog::is_object_expr(f) { if let Some(new) = map(o) { out += &s[last..t[i].1]; out += &format!("\"{}\"", new.replace('"', "\"\"")); last = t[i].2; } }
     } }
     out + &s[last..]
 }
@@ -138,19 +140,19 @@ pub fn bin(o: Op, l: Val, r: Val) -> Val {
     }
 }
 
-/// Funciones generales sin estado. Nombre, argumentos, descripción.
+/// General stateless functions. Name, arguments, description.
 pub const FUNCS: &[(&str, &str, &str)] = &[
-    ("Abs", "n", "Valor absoluto"), ("Int", "n", "Parte entera"), ("Round", "n", "Redondeo"), ("Floor", "n", "Redondeo hacia abajo"), ("Ceil", "n", "Redondeo hacia arriba"), ("Sign", "n", "Signo (-1, 0, 1)"),
-    ("Min", "a,b", "Menor de dos valores"), ("Max", "a,b", "Mayor de dos valores"), ("Range", "v,mín,máx", "Limita un valor a un intervalo"), ("Sqr", "n", "Raíz cuadrada"), ("Exp", "n", "Exponencial"), ("Ln", "n", "Logaritmo natural"), ("Log", "n", "Logaritmo decimal"),
-    ("Sin", "grados", "Seno"), ("Cos", "grados", "Coseno"), ("Tan", "grados", "Tangente"), ("ASin", "n", "Arcoseno en grados"), ("ACos", "n", "Arcocoseno en grados"), ("ATan", "n", "Arcotangente en grados"), ("ATan2", "y,x", "Arcotangente de dos argumentos"), ("Pi", "", "Número pi"),
-    ("VAngle", "dx,dy", "Ángulo de un vector en pantalla"), ("Angle", "x1,y1,x2,y2", "Ángulo entre dos puntos"), ("Distance", "x1,y1,x2,y2", "Distancia entre dos puntos"),
-    ("RGB", "r,g,b", "Color a partir de componentes"), ("GetRed", "color", "Rojo de un color"), ("GetGreen", "color", "Verde de un color"), ("GetBlue", "color", "Azul de un color"),
-    ("Val", "texto$", "Convierte texto a número"), ("Str$", "n", "Convierte número a texto"), ("FloatToString$", "n,cifras,decimales", "Número con formato fijo"), ("Hex$", "n", "Texto hexadecimal"), ("Bin$", "n", "Texto binario"), ("Chr$", "código", "Carácter por código"), ("Asc", "texto$", "Código del primer carácter"),
-    ("Len", "texto$", "Longitud"), ("Left$", "texto$,n", "Primeros caracteres"), ("Right$", "texto$,n", "Últimos caracteres"), ("Mid$", "texto$,inicio,n", "Trozo de texto (inicio en 0)"), ("Upper$", "texto$", "Mayúsculas"), ("Lower$", "texto$", "Minúsculas"), ("Trim$", "texto$", "Quita espacios exteriores"),
-    ("Find", "texto$,buscado$,desde", "Posición o -1"), ("ReverseFind", "texto$,buscado$,desde", "Última posición o -1"), ("Replace$", "texto$,busca$,pone$", "Reemplaza texto"), ("NewLine$", "", "Salto de línea"), ("StringToken$", "texto$,separadores$,n", "Elemento n de un texto separado"), ("TokenCount", "texto$,separadores$", "Cantidad de elementos"),
-    ("PadLeft$", "texto$,largo,relleno$", "Rellena por la izquierda hasta el largo"), ("PadRight$", "texto$,largo,relleno$", "Rellena por la derecha hasta el largo"), ("Capitalize$", "texto$", "Primera letra de cada palabra en mayúscula"), ("WordCount", "texto$", "Cantidad de palabras"),
-    ("Contains", "texto$,buscado$", "1 si lo contiene"), ("StartsWith", "texto$,comienzo$", "1 si empieza así"), ("EndsWith", "texto$,final$", "1 si termina así"), ("IsNumber", "texto$", "1 si es un número"),
-    ("FormatTime$", "ms", "Tiempo como mm:ss o h:mm:ss"), ("Thousands$", "n", "Entero con separador de miles"), ("Wrap", "v,mín,máx", "Da la vuelta dentro del intervalo"), ("Snap", "v,paso", "Ajusta al múltiplo más cercano"), ("Approach", "v,meta,paso", "Acerca un valor a la meta sin pasarse"), ("Percent", "parte,total", "Porcentaje de 0 a 100"),
+    ("Abs", "n", "Absolute value"), ("Int", "n", "Integer part"), ("Round", "n", "Round to nearest"), ("Floor", "n", "Round down"), ("Ceil", "n", "Round up"), ("Sign", "n", "Sign (-1, 0, 1)"),
+    ("Min", "a,b", "Smaller of two values"), ("Max", "a,b", "Larger of two values"), ("Range", "v,min,max", "Clamps a value to a range"), ("Sqr", "n", "Square root"), ("Exp", "n", "Exponential"), ("Ln", "n", "Natural logarithm"), ("Log", "n", "Base-10 logarithm"),
+    ("Sin", "degrees", "Sine"), ("Cos", "degrees", "Cosine"), ("Tan", "degrees", "Tangent"), ("ASin", "n", "Arcsine in degrees"), ("ACos", "n", "Arccosine in degrees"), ("ATan", "n", "Arctangent in degrees"), ("ATan2", "y,x", "Two-argument arctangent"), ("Pi", "", "The number pi"),
+    ("VAngle", "dx,dy", "Angle of an on-screen vector"), ("Angle", "x1,y1,x2,y2", "Angle between two points"), ("Distance", "x1,y1,x2,y2", "Distance between two points"),
+    ("RGB", "r,g,b", "Color from its components"), ("GetRed", "color", "Red component of a color"), ("GetGreen", "color", "Green component of a color"), ("GetBlue", "color", "Blue component of a color"),
+    ("Val", "text$", "Converts text to a number"), ("Str$", "n", "Converts a number to text"), ("FloatToString$", "n,digits,decimals", "Number in a fixed format"), ("Hex$", "n", "Hexadecimal text"), ("Bin$", "n", "Binary text"), ("Chr$", "code", "Character from its code"), ("Asc", "text$", "Code of the first character"),
+    ("Len", "text$", "Length"), ("Left$", "text$,n", "First characters"), ("Right$", "text$,n", "Last characters"), ("Mid$", "text$,start,n", "Part of a text (start at 0)"), ("Upper$", "text$", "Uppercase"), ("Lower$", "text$", "Lowercase"), ("Trim$", "text$", "Trims surrounding spaces"),
+    ("Find", "text$,search$,from", "Position or -1"), ("ReverseFind", "text$,search$,from", "Last position or -1"), ("Replace$", "text$,search$,replacement$", "Replaces text"), ("NewLine$", "", "Line break"), ("StringToken$", "text$,separators$,n", "Element n of a delimited text"), ("TokenCount", "text$,separators$", "Number of elements"),
+    ("PadLeft$", "text$,length,fill$", "Pads on the left up to the length"), ("PadRight$", "text$,length,fill$", "Pads on the right up to the length"), ("Capitalize$", "text$", "Capitalizes the first letter of each word"), ("WordCount", "text$", "Number of words"),
+    ("Contains", "text$,search$", "1 if it contains it"), ("StartsWith", "text$,prefix$", "1 if it starts with it"), ("EndsWith", "text$,suffix$", "1 if it ends with it"), ("IsNumber", "text$", "1 if it is a number"),
+    ("FormatTime$", "ms", "Time as mm:ss or h:mm:ss"), ("Thousands$", "n", "Integer with thousands separator"), ("Wrap", "v,min,max", "Wraps around within the range"), ("Snap", "v,step", "Snaps to the nearest multiple"), ("Approach", "v,target,step", "Moves a value toward the target without overshooting"), ("Percent", "part,total", "Percentage from 0 to 100"),
 ];
 pub fn rgb(c: i32) -> [u8; 3] { [c as u8, (c >> 8) as u8, (c >> 16) as u8] }
 pub fn from_rgb(c: [u8; 3]) -> i32 { c[0] as i32 | (c[1] as i32) << 8 | (c[2] as i32) << 16 }
@@ -206,8 +208,8 @@ mod tests {
         assert_eq!(ev("10 mod 4 + 1"), Val::I(3)); assert_eq!(ev("0xFF and 15"), Val::I(15)); assert_eq!(ev("10-3-2"), Val::I(5)); assert_eq!(ev("2147483647+1"), Val::I(i32::MIN));
     }
     #[test] fn strings() {
-        assert_eq!(ev("Mid$(\"Multimedia\",4,4)"), Val::from("imed")); assert_eq!(ev("\"a\"\"b\"+Str$(3)"), Val::from("a\"b3")); assert_eq!(ev("Find(\"canción\",\"ó\",0)"), Val::I(5));
-        assert_eq!(ev("ReverseFind(\"abab\",\"ab\",9)"), Val::I(2)); assert_eq!(ev("Val(\"12.5kg\")"), Val::F(12.5)); assert_eq!(ev("Right$(\"hola\",2)"), Val::from("la")); assert_eq!(ev("FloatToString$(3.14159,3)"), Val::from("3.14"));
+        assert_eq!(ev("Mid$(\"Multimedia\",4,4)"), Val::from("imed")); assert_eq!(ev("\"a\"\"b\"+Str$(3)"), Val::from("a\"b3")); assert_eq!(ev("Find(\"café\",\"é\",0)"), Val::I(3));
+        assert_eq!(ev("ReverseFind(\"abab\",\"ab\",9)"), Val::I(2)); assert_eq!(ev("Val(\"12.5kg\")"), Val::F(12.5)); assert_eq!(ev("Right$(\"hello\",2)"), Val::from("lo")); assert_eq!(ev("FloatToString$(3.14159,3)"), Val::from("3.14"));
     }
     #[test] fn errors() { for s in ["", "1+", "(1", "\"a", "1 2", "Min(1", "#"] { assert!(parse(s).is_err(), "{s}"); } }
     #[test] fn renaming() { assert_eq!(rename_object("X(\"A\")+Len(\"A\")", "A", "Bé"), "X(\"Bé\")+Len(\"A\")"); }

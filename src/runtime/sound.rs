@@ -1,4 +1,4 @@
-//! Mezclador de 32 canales con volumen, balance, velocidad y pausa.
+//! 32-channel mixer with volume, pan, speed and pause.
 use rodio::{source::UniformSourceIterator, Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 use std::{io::Cursor, sync::{atomic::{AtomicU32, Ordering::Relaxed}, Arc}, time::Duration};
 #[derive(Clone)] struct Bytes(Arc<Vec<u8>>);
@@ -11,7 +11,7 @@ pub struct Mixer { out: Option<(OutputStream, OutputStreamHandle)>, tried: bool,
 impl Mixer {
     pub fn new(headless: bool) -> Self { Self { out: None, tried: false, headless, ch: (0..32).map(|_| Channel { vol: 100.0, freq: 100.0, ..Default::default() }).collect(), vol: 100.0, muted: false } }
     fn idx(n: i32) -> Option<usize> { (1..=32).contains(&n).then(|| n as usize - 1) }
-    /// `ch` 0 elige un canal libre. `loops` 0 repite sin fin.
+    /// `ch` 0 picks a free channel. `loops` 0 repeats forever.
     pub fn play(&mut self, name: &str, data: Arc<Vec<u8>>, ch: i32, loops: i32) -> Result<(), String> {
         let i = match Self::idx(ch) { Some(i) => i, None => match (0..32).find(|i| !self.ch[*i].locked && !self.busy(*i)).or_else(|| (0..32).find(|i| !self.ch[*i].locked)) { Some(i) => i, None => return Ok(()) } };
         self.start(i, name.into(), data, loops, 0.0)

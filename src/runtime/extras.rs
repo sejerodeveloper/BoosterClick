@@ -1,7 +1,7 @@
-//! Ventanas emergentes, avisos, diálogos, inventario, fondo de pantalla y efectos.
+//! Popup windows, toasts, dialogues, inventory, wallpaper and effects.
 use super::{events::CItem, *};
 
-/// Efectos de pantalla en curso.
+/// Screen effects in progress.
 #[derive(Default)]
 pub(crate) struct Fx { shake: (f64, f64, f64), flash: ([u8; 3], f64, f64), tint: Option<([u8; 3], u8)> }
 
@@ -11,7 +11,7 @@ const WHITE: [u8; 3] = [255; 3];
 
 fn inside(z: Zone, x: f64, y: f64) -> bool { x >= z.0 && y >= z.1 && x < z.0 + z.2 && y < z.1 + z.3 }
 fn style<'a>(size: f64, color: [u8; 3], bold: bool, h: i32, v: i32) -> TextStyle<'a> { TextStyle { font: "", size, bold, italic: false, color, h, v } }
-/// «Nombre: texto» → (nombre, texto).
+/// "Name: text" → (name, text).
 fn split_line(s: &str) -> (&str, &str) { match s.split_once(':') { Some((n, t)) if n.chars().count() <= 32 => (n.trim(), t.trim_start()), _ => ("", s) } }
 fn parse_items(l: &[String]) -> BTreeMap<String, Val> {
     l.iter().filter_map(|s| { let (n, q) = s.split_once('=').unwrap_or((s, "1")); let n = n.trim(); (!n.is_empty()).then(|| (n.to_string(), Val::I(q.trim().parse().unwrap_or(1)))) }).filter(|x| x.1.i() > 0).collect()
@@ -66,7 +66,7 @@ impl Rt {
     }
     fn dialog_len(&self, i: usize) -> f64 { let e = &self.insts[i].ext; e.lines.get(e.sel as usize).map_or(0, |l| split_line(l).1.chars().count()) as f64 }
 
-    /// Atiende avisos, ventanas y diálogos antes de los eventos. Devuelve verdadero si el juego queda en pausa.
+    /// Handles toasts, windows and dialogues before events. Returns true if the game is paused.
     pub(crate) fn overlays(&mut self) -> bool {
         let dt = self.dt;
         self.toasts.iter_mut().for_each(|t| t.1 -= dt); self.toasts.retain(|t| t.1 > 0.0);
@@ -77,7 +77,7 @@ impl Rt {
             let limit = self.def(i).num("autoclose");
             if limit > 0.0 { self.insts[i].ext.acc += dt; if self.insts[i].ext.acc >= limit { self.close_popup(i); } }
         }
-        // Solo la última ventana abierta recibe el ratón y el teclado.
+        // Only the last window opened receives mouse and keyboard input.
         if let Some(&i) = pops.last() {
             if self.insts[i].ext.on {
                 let l = self.pop_layout(i); let (mx, my) = (self.input.mx, self.input.my);
@@ -125,7 +125,7 @@ impl Rt {
         self.canvas.image(&im, z.0.floor(), z.1.floor(), 1.0, 1.0, 0.0, false, &Paint::default());
     }
 
-    /// Dibuja los efectos y después lo que va por encima del juego.
+    /// Draws the effects and then whatever goes on top of the game.
     pub(crate) fn draw_overlays(&mut self) {
         let (cw, ch) = (self.canvas.w, self.canvas.h);
         if let Some((c, a)) = self.fx.tint { self.panel((0.0, 0.0, cw as f64, ch as f64), c, a, None); }
@@ -208,7 +208,7 @@ impl Rt {
                         };
                         for (k, (x, y, sx, sy)) in spots.into_iter().enumerate() { self.backs.insert(k, Back { img: img.clone(), x, y, sx, sy, angle: 0.0, layer: 0, obstacle: Obstacle::None, ink: Ink::Normal, blend: 0, rgb: [255; 3], shader: Shader::None, sp: 0.5, fine: false, created: false, scene: true }); }
                     }
-                    Err(e) => self.log.push(format!("Fondo de la escena: {e}")),
+                    Err(e) => self.log.push(format!("Frame background: {e}")),
                 }
             }
             _ => {}
@@ -232,7 +232,7 @@ impl Rt {
             ("popwin", "toast") => { let (t, ms) = (self.st(p, 0), self.num(p, 1)); self.add_toast(t, ms); }
 
             ("wallpaper", "setfile") => { let f = self.st(p, 0); let f = self.path(&f); let s = self.def(i).num("style") as i32; let r = self.wall.set_file(&f, s); self.wall_result(i, r); }
-            ("wallpaper", "setimage") => { let d = self.def(i); let r = match self.app.images.get(&d.img("image")).cloned() { Some(im) => self.wall.set_image(&im, d.num("style") as i32), None => Err("El objeto no tiene imagen propia".into()) }; self.wall_result(i, r); }
+            ("wallpaper", "setimage") => { let d = self.def(i); let r = match self.app.images.get(&d.img("image")).cloned() { Some(im) => self.wall.set_image(&im, d.num("style") as i32), None => Err("The object has no image of its own".into()) }; self.wall_result(i, r); }
             ("wallpaper", "setscreen") => { let mut im = Image::new(self.canvas.w as u32, self.canvas.h as u32); im.px.copy_from_slice(&self.canvas.px); im.px.chunks_exact_mut(4).for_each(|p| p[3] = 255); let s = self.def(i).num("style") as i32; let r = self.wall.set_image(&im, s); self.wall_result(i, r); }
             ("wallpaper", "setcolor") => { let c = rgb(self.int(p, 0)); let im = Image::filled(64, 64, [c[0], c[1], c[2], 255]); let r = self.wall.set_image(&im, 2); self.wall_result(i, r); }
             ("wallpaper", "restore") => { let r = self.wall.restore(); self.fail(i, r); }
@@ -254,7 +254,7 @@ impl Rt {
                 self.fire_inst(i, "changed", Val::I(0));
             }
             ("inventory", "clear") => if !self.insts[i].ext.map.is_empty() { self.insts[i].ext.map.clear(); self.fire_inst(i, "changed", Val::I(0)); },
-            ("inventory", "save") => { let f = self.st(p, 0); let r = if f.trim().is_empty() { Err("Falta el nombre del archivo".into()) } else { let m: BTreeMap<&String, i32> = self.insts[i].ext.map.iter().map(|(k, v)| (k, v.i())).collect(); serde_json::to_vec_pretty(&m).map_err(|e| e.to_string()).and_then(|b| std::fs::write(self.path(&f), b).map_err(|e| e.to_string())) }; self.fail(i, r); }
+            ("inventory", "save") => { let f = self.st(p, 0); let r = if f.trim().is_empty() { Err("Missing file name".into()) } else { let m: BTreeMap<&String, i32> = self.insts[i].ext.map.iter().map(|(k, v)| (k, v.i())).collect(); serde_json::to_vec_pretty(&m).map_err(|e| e.to_string()).and_then(|b| std::fs::write(self.path(&f), b).map_err(|e| e.to_string())) }; self.fail(i, r); }
             ("inventory", "load") => { let f = self.st(p, 0); match std::fs::read(self.path(&f)).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice::<BTreeMap<String, i32>>(&b).map_err(|e| e.to_string())) { Ok(m) => { self.insts[i].ext.map = m.into_iter().filter(|x| x.1 > 0).map(|(k, v)| (k, Val::I(v))).collect(); self.fire_inst(i, "changed", Val::I(0)); } Err(e) => self.fail(i, Err(e)) } }
             _ => return false,
         }

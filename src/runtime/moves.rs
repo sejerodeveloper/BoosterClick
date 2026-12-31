@@ -1,4 +1,4 @@
-//! Movimientos de los objetos.
+//! Object movements.
 use super::*;
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -25,7 +25,7 @@ impl Rt {
         for a in 0..bodies.len() { for b in a + 1..bodies.len() { self.collide_bodies(bodies[a], bodies[b]); } }
     }
     fn carry(&mut self, m: usize, d: (f64, f64)) { let (l, t, r) = { let q = &self.insts[m]; (q.x - d.0, q.y - d.1, q.x - d.0 + q.ext.w) }; for i in self.everything() { if i == m || self.insts[i].kind.id == "mover" { continue; } let b = self.bbox(i); if b.2 > l && b.0 < r && (b.3 - t).abs() <= 4.0 { self.insts[i].x += d.0; self.insts[i].y += d.1; } } }
-    /// Avanza en pasos cortos para no atravesar objetos; se corta si un evento detiene o rebota.
+    /// Advances in short steps so as not to pass through objects; stops if an event halts or bounces it.
     fn advance(&mut self, i: usize, dx: f64, dy: f64) { let n = (dx.abs().max(dy.abs()) / 4.0).ceil().clamp(1.0, 256.0) as i32; self.insts[i].mv.held = false; let id = self.insts[i].fixed; for _ in 0..n { let (px, py) = (self.insts[i].x, self.insts[i].y); let old = self.col_prev.replace((i, px, py)); self.insts[i].x += dx / n as f64; self.insts[i].y += dy / n as f64; self.touch(i); self.col_prev = old; if self.insts[i].fixed != id || self.insts[i].dying || self.insts[i].mv.held || self.go.is_some() { break; } } if self.insts[i].fixed == id { self.insts[i].mv.held = false; } }
     fn solid_at(&mut self, i: usize, x: f64, y: f64) -> bool { let o = (self.insts[i].x, self.insts[i].y); self.insts[i].x = x; self.insts[i].y = y; let r = self.overlap_back(i, &solid); self.insts[i].x = o.0; self.insts[i].y = o.1; r }
     fn floor_at(&mut self, i: usize, y: f64, dy: f64) -> bool { let (x, oy) = (self.insts[i].x, self.insts[i].y); if self.solid_at(i, x, y) { return true; } if dy < 0.0 { return false; } let b = self.bbox(i); let f = |o| o == Obstacle::Platform; let (l, r) = (b.0.round() as i32, b.2.round() as i32); let (was, now) = ((b.3 - 1.0).round() as i32, (b.3 + y - oy - 1.0).round() as i32); let s = ((r - l) / 8).max(1) as usize; (l + 1..r).step_by(s).any(|x| !self.obstacle_at(x, was, &f) && (was + 1..=now).any(|y| self.obstacle_at(x, y, &f))) }
