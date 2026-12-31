@@ -10,7 +10,29 @@ permissions:
   contents: write
 
 jobs:
+  # Programs for the other systems. Exported games are made from these files.
+  players:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, name: boosterclick-linux-x86_64 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: boosterclick-macos-aarch64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: boosterclick-macos-x86_64 }
+    runs-on: ${{ matrix.os }}
+    env:
+      BOOSTERCLICK_VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - run: cp target/${{ matrix.target }}/release/boosterclick ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "${{ matrix.name }}" }
+
   build:
+    needs: players
     runs-on: windows-latest
     env:
       # Link the C runtime statically so users need no extra redistributable.
@@ -34,7 +56,15 @@ jobs:
           & $iscc.FullName "/DAppVersion=0.1.${{ github.run_number }}" installer\boosterclick.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - uses: actions/download-artifact@v4
+        with: { path: players, merge-multiple: true }
+
+      - name: Add the Windows player
+        shell: pwsh
+        run: Copy-Item target/release/boosterclick.exe players/boosterclick-windows-x86_64.exe
+
       - name: Publish release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v0.1.${{ github.run_number }}" dist/BoosterClick-Setup.exe --target "${{ github.sha }}" --title "BoosterClick 0.1.${{ github.run_number }}" --generate-notes --latest
+        run: gh release create "v0.1.${{ github.run_number }}" dist/BoosterClick-Setup.exe players/* --target "${{ github.sha }}" --title "BoosterClick 0.1.${{ github.run_number }}" --generate-notes --latest

@@ -20,6 +20,8 @@
 - **Custom runtime** with sound, gamepads, networking and a live debugger.
 - **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
 - **Update notices**: the installed app tells you when a new release is out.
+- **3D frames** (first version): parts, materials, lights, shadows, physics and a playable character, programmed with the same event sheet.
+- **Export to Windows, Linux and macOS** from *Run > Export game…*.
 - **JSON projects** (`.bclick`).
 
 ## Screenshots
@@ -70,7 +72,8 @@ To add an extension, describe it in `src/catalog.def` and implement its entries 
 
 ## Roadmap
 
-- Export games as executables.
+- 3D: imported models, skeletal animation, terrain, joints, textures and particles.
+- Export: Android, iOS and web; own icon in the Windows file; signed macOS apps.
 - Unimplemented extensions: see the `UNAVAILABLE` list in `src/catalog.rs`.
 - Physics with joints, ropes and motors.
 - Manual testing of sound, gamepads, system dialogs and web downloads.

@@ -1,5 +1,5 @@
 //! Runtime engine. `tick` advances one step and `draw` composes the image.
-mod acts; mod events; mod exprs; mod extras; pub mod wall; pub mod moves; pub mod sound; pub mod net;
+mod acts; mod events; mod exprs; mod extras; mod space; pub mod wall; pub mod moves; pub mod sound; pub mod net;
 use crate::{catalog::{self, TypeDef}, expr::*, gfx::*, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -32,7 +32,7 @@ pub struct Inst {
     pub x: f64, pub y: f64, pub layer: usize, pub z: i64, pub visible: bool, pub flash: f64, pub flash_t: f64, pub ink: Ink, pub blend: i32, pub rgb: [u8; 3], pub shader: String, pub shader_p: f64, pub sx: f64, pub sy: f64, pub angle: f64,
     pub values: Vec<Val>, pub strings: Vec<String>, pub flags: u32, pub dir: i32, pub mv: Mv, pub ext: Ext,
     pub anim: usize, pub forced: bool, pub frame: usize, pub frame_forced: bool, pub anim_speed: Option<i32>, pub anim_dir: Option<i32>, pub anim_acc: f64, pub anim_on: bool, pub anim_done: bool, pub loops: i32,
-    pub fade: f64, pub inframe: bool, #[serde(skip)] pub cache: Option<Arc<Image>>, #[serde(skip)] pub custom: Option<Arc<Image>>,
+    #[serde(default)] pub part: Option<crate::three::Part3>, pub fade: f64, pub inframe: bool, #[serde(skip)] pub cache: Option<Arc<Image>>, #[serde(skip)] pub custom: Option<Arc<Image>>,
 }
 pub struct Back { pub img: Arc<Image>, pub x: f64, pub y: f64, pub sx: f64, pub sy: f64, pub angle: f64, pub layer: usize, pub obstacle: Obstacle, pub ink: Ink, pub blend: i32, pub rgb: [u8; 3], pub shader: Shader, pub sp: f64, pub fine: bool, pub created: bool, pub scene: bool }
 #[derive(Default, Serialize, Deserialize)]
@@ -50,7 +50,7 @@ pub struct Rt {
     pub timer: f64, pub dt: f64, pub idle: f64, pub cam: (f64, f64), pub fw: f64, pub fh: f64, pub back: [u8; 3], pub fps: u32, pub paused: bool, pub resumed: bool, pub ended: bool, pub input: Input, pub(crate) ignore: [bool; 4], last_joy: [u8; 4],
     pub(crate) go: Option<Go>, trans: Option<Trans>, pub canvas: Canvas, pub fonts: Fonts, pub sound: sound::Mixer, pub title: Option<String>, pub want_full: Option<bool>, pub hide_mouse: bool, pub menu_state: HashMap<String, (bool, bool)>, pub popup: Option<(usize, f64, f64)>, pub question: Option<usize>,
     contacts: HashSet<(i32, i32)>, pub(crate) col_prev: Option<(usize, f64, f64)>, next_fixed: i32, next_z: i64, free: Vec<usize>, freed: Vec<usize>, pub(crate) rng: u64, had_lives: [bool; 4], pub log: Vec<String>, pub unhandled: BTreeSet<String>, pub headless: bool, nest: usize, pub prof: Vec<Prof>, pub profiling: bool, pub(crate) last_key: String, pub(crate) dropped: String, had_focus: bool, pub(crate) load: Option<Vec<u8>>, pub(crate) shots: Vec<(usize, PathBuf, Option<[i32; 4]>)>,
-    pub toasts: Vec<(String, f64)>, pub(crate) fx: extras::Fx, pub wall: wall::Wall,
+    pub toasts: Vec<(String, f64)>, pub space: Option<Box<space::Space>>, pub(crate) fx: extras::Fx, pub wall: wall::Wall,
 }
 pub(crate) fn rnd(s: &mut u64) -> f64 { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; (*s >> 11) as f64 / (1u64 << 53) as f64 }
 pub(crate) fn seed(n: i32) -> u64 { (n as u32 as u64).wrapping_add(1).wrapping_mul(0x9E3779B97F4A7C15) | 1 }
@@ -65,7 +65,7 @@ impl Rt {
         let mut quals: HashMap<ObjId, Vec<ObjId>> = HashMap::new(); for o in &app.objects { for q in &o.qualifiers { quals.entry(QUALIFIER_BASE + q).or_default().push(o.id); } }
         let mut r = Self { dir, frame_no: 0, g: Globals::default(), insts: vec![], by_obj: HashMap::new(), backs: vec![], layers: vec![], prog: Rc::new(Program::default()), names: Rc::new(names), quals, sel: Sel::new(), cur: None, trig: None, depth: 0, st: vec![], groups: vec![], loops: HashMap::new(), timed: vec![],
             timer: 0.0, dt: 16.0, idle: 0.0, cam: (0.0, 0.0), fw: 0.0, fh: 0.0, back: [255; 3], fps: app.fps.clamp(1, 1000), paused: false, resumed: false, ended: false, input: Input { focus: true, ..Default::default() }, ignore: [false; 4], last_joy: [0; 4], go: None, trans: None, canvas: Canvas::new(app.w as i32, app.h as i32), fonts: Fonts::new(), sound: sound::Mixer::new(headless), title: None, want_full: None, hide_mouse: false, menu_state: HashMap::new(), popup: None, question: None,
-            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], toasts: vec![], fx: Default::default(), wall: wall::Wall::new(headless), app };
+            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], toasts: vec![], space: None, fx: Default::default(), wall: wall::Wall::new(headless), app };
         r.init_globals(); r
     }
     fn init_globals(&mut self) {
@@ -74,11 +74,11 @@ impl Rt {
     }
     pub fn frame(&self) -> &Frame { &self.app.frames[self.frame_no] }
     pub fn def(&self, i: usize) -> Rc<ObjectDef> { let id = self.insts[i].obj; self.prog.defs.get(&id).cloned().unwrap_or_default() }
-    pub fn path(&self, s: &str) -> PathBuf { let p = PathBuf::from(s); if p.is_absolute() { p } else { self.dir.join(p) } }
+    pub fn path(&self, s: &str) -> PathBuf { let p = if cfg!(windows) { PathBuf::from(s) } else { PathBuf::from(s.replace('\\', "/")) }; if p.is_absolute() { p } else { self.dir.join(p) } }
 
     pub fn start(&mut self, n: usize) {
         self.store_globals(); let n = n.min(self.app.frames.len() - 1); self.frame_no = n; let app = self.app.clone(); let f = &app.frames[n];
-        self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0; self.toasts.clear(); self.fx = Default::default();
+        self.space = None; self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0; self.toasts.clear(); self.fx = Default::default();
         self.prog = Rc::new(Program::compile(&app, n)); self.st = vec![Default::default(); self.prog.evs.len()]; self.groups = self.prog.groups.iter().map(|g| g.1).collect(); self.prof = vec![Prof::default(); self.prog.evs.len()];
         self.timer = 0.0; self.cam = (0.0, 0.0); self.fw = f.w as f64; self.fh = f.h as f64; self.back = f.back; self.paused = false; self.go = None; self.ignore = [false; 4]; self.had_lives = self.g.lives.map(|l| l > 0);
         if f.seed >= 0 { self.rng = seed(f.seed); }
@@ -87,6 +87,7 @@ impl Rt {
         let mut place = f.instances.clone();
         if f.include_frame > 0 && f.include_frame as usize != n + 1 { if let Some(o) = app.frames.get(f.include_frame as usize - 1) { place.extend(o.instances.iter().cloned()); } }
         for i in &place { let Some(d) = self.prog.defs.get(&i.obj).cloned() else { continue }; if catalog::get(&d.kind).is_static() { self.add_static(&d, i); } else if d.create_at_start { if let Some(k) = self.create(i.obj, i.x, i.y, i.layer) { let t = &mut self.insts[k]; t.sx = i.sx; t.sy = i.sy; t.angle = i.angle; } } }
+        for p in &f.parts { if self.prog.defs.get(&p.obj).is_some_and(|d| d.create_at_start) { if let Some(k) = self.create(p.obj, 0.0, 0.0, 0) { let id = self.insts[k].fixed; if let Some(s) = &mut self.space { s.forget(id); } self.set_part(k, p.clone()); } } }
         self.fire_sys(SYS_STORY, "start");
         for q in 0..self.insts.len() { if self.insts[q].kind.id == "question" && self.def(q).flag("atstart") { self.question = Some(q); } }
         if f.fade_in.kind != "none" && self.nest == 0 { let mut old = vec![0; self.canvas.px.len()]; old.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&[f.fade_in.color[0], f.fade_in.color[1], f.fade_in.color[2], 255])); self.trans = Some(Trans { kind: f.fade_in.kind.clone(), t: 0.0, ms: f.fade_in.ms.max(1) as f64, old, out: false, then: None, color: f.fade_in.color }); }
@@ -100,13 +101,13 @@ impl Rt {
         if self.by_obj.values().map(Vec::len).sum::<usize>() >= self.frame().max_objects as usize { return None; }
         let mut t = Inst { obj, fixed: self.next_fixed, alive: true, dying: false, kind, x, y, layer: layer.min(self.layers.len() - 1), z: self.next_z, visible: d.visible, flash: 0.0, flash_t: 0.0, ink: d.ink, blend: d.blend, rgb: d.rgb, shader: d.shader.clone(), shader_p: d.shader_p, sx: 1.0, sy: 1.0, angle: 0.0,
             values: d.values.iter().map(|v| Val::num(v.1)).collect(), strings: d.strings.iter().map(|v| v.1.clone()).collect(), flags: d.flags.iter().enumerate().fold(0, |a, (i, f)| a | (f.1 as u32) << (i & 31)), dir: 0, mv: Mv::default(), ext: Ext { enabled: true, ..Default::default() },
-            anim: 0, forced: false, frame: 0, frame_forced: false, anim_speed: None, anim_dir: None, anim_acc: 0.0, anim_on: true, anim_done: false, loops: 0, fade: if d.fade_in.kind == "none" { 0.0 } else { -1.0 }, inframe: true, cache: None, custom: None };
+            anim: 0, forced: false, frame: 0, frame_forced: false, anim_speed: None, anim_dir: None, anim_acc: 0.0, anim_on: true, anim_done: false, loops: 0, part: None, fade: if d.fade_in.kind == "none" { 0.0 } else { -1.0 }, inframe: true, cache: None, custom: None };
         self.next_fixed += 1; self.next_z += 1;
         self.init_ext(&d, &mut t);
         if d.global || d.flag("global") { if let Some(g) = self.g.objects.get(&obj) { t.values = g.0.clone(); t.strings = g.1.clone(); t.flags = g.2; let mut e = g.3.clone_data(); e.enabled = true; if e.surf.is_none() { e.surf = t.ext.surf.take(); } t.ext = e; } }
         if d.anims.get(3).is_some_and(|a| a.dirs.values().any(|d| !d.frames.is_empty())) { t.anim = 3; t.forced = true; }
         let k = match self.free.pop() { Some(k) => { self.insts[k] = t; k } None => { self.insts.push(t); self.insts.len() - 1 } };
-        self.by_obj.entry(obj).or_default().push(k); self.set_movement(k, 0); let (w, h) = (self.fw, self.fh); let b = self.bbox(k); self.insts[k].inframe = !(b.2 <= 0.0 || b.3 <= 0.0 || b.0 >= w || b.1 >= h);
+        self.by_obj.entry(obj).or_default().push(k); if kind.has("three") { let p = self.new_part(obj); self.set_part(k, p); } self.set_movement(k, 0); let (w, h) = (self.fw, self.fh); let b = self.bbox(k); self.insts[k].inframe = !(b.2 <= 0.0 || b.3 <= 0.0 || b.0 >= w || b.1 >= h);
         Some(k)
     }
     fn init_ext(&mut self, d: &ObjectDef, t: &mut Inst) {
@@ -200,6 +201,7 @@ impl Rt {
         false
     }
     pub fn hit(&mut self, i: usize, x: f64, y: f64) -> bool {
+        if self.insts[i].part.is_some() { return self.hit3(i, x, y); }
         let (x, y) = { let t = &self.insts[i]; let s = self.origin(t.layer, i); (x + s.0, y + s.1) }; let b = self.bbox(i); if x < b.0 || y < b.1 || x >= b.2 || y >= b.3 { return false; }
         if !self.def(i).fine || !matches!(self.insts[i].kind.id, "active" | "picture") { return true; } let im = self.image_of(i); let t = &self.insts[i]; sample(&im, t.x, t.y, t.sx, t.sy, t.angle, x.floor() as i32, y.floor() as i32)[3] > 0
     }
@@ -237,7 +239,7 @@ impl Rt {
         let blocked = self.overlays(); if self.after() { return; } if blocked { self.reap(); return; }
         if let Some(q) = self.question { self.answer(q); if self.question.is_some() && self.def(q).flag("pause") { return; } }
         self.timer += dt; self.triggers(); if self.after() { return; }
-        self.update_ext(); self.move_all(); if self.after() { return; }
+        self.update_ext(); self.move_all(); self.step3(); if self.after() { return; }
         self.run_list(); self.resumed = false; self.after_events();
         self.animate(); self.reap(); self.after();
     }
@@ -312,7 +314,7 @@ impl Rt {
         for (i, d) in subs { let Some(mut s) = self.insts[i].ext.sub.take() else { continue }; if !s.ended { let share = d.flag("share"); if share { std::mem::swap(&mut s.g, &mut self.g); } let o = self.origin(self.insts[i].layer, i); let mut inp = self.input.clone(); inp.mx += o.0 - self.insts[i].x; inp.my += o.1 - self.insts[i].y; if inp.mx < 0.0 || inp.my < 0.0 || inp.mx >= s.canvas.w as f64 || inp.my >= s.canvas.h as f64 { inp.clicks.clear(); } s.tick(dt, inp); s.draw(); if share { std::mem::swap(&mut s.g, &mut self.g); } if s.ended { self.fire_inst(i, "ended", Val::I(0)); } } self.insts[i].cache = None; if self.insts[i].ext.sub.is_none() { self.insts[i].ext.sub = Some(s); } }
     }
     pub fn draw(&mut self) {
-        if !self.frame().keep_display { self.canvas.clear(self.back); } let mut order: Vec<usize> = (0..self.insts.len()).filter(|i| { let t = &self.insts[*i]; t.alive && t.visible && !t.kind.has("hiddenext") && !t.kind.has("control") }).collect(); order.sort_by_key(|i| (self.insts[*i].layer, self.insts[*i].z)); let smooth_all = self.app.antialias;
+        if !self.frame().keep_display { self.canvas.clear(self.back); if self.frame().three { self.canvas.px.chunks_exact_mut(4).for_each(|p| p[3] = 0); } } let mut order: Vec<usize> = (0..self.insts.len()).filter(|i| { let t = &self.insts[*i]; t.alive && t.visible && !t.kind.has("hiddenext") && !t.kind.has("control") }).collect(); order.sort_by_key(|i| (self.insts[*i].layer, self.insts[*i].z)); let smooth_all = self.app.antialias;
         for l in 0..self.layers.len() {
             if !self.layers[l].visible { continue; } let (ox, oy) = self.layer_origin(l); let la = 1.0 - self.layers[l].blend.clamp(0, 255) as f64 / 255.0; let link = self.layers[l].ink; let wrap = self.layers[l].wrap; let (cw, ch) = (self.canvas.w as f64, self.canvas.h as f64);
             for b in &self.backs { if b.layer != l { continue; } let p = Paint { ink: if b.ink == Ink::Normal { link } else { b.ink }, alpha: la * (1.0 - b.blend.clamp(0, 255) as f64 / 255.0), rgb: b.rgb, shader: b.shader, sp: b.sp };
@@ -331,8 +333,8 @@ impl Rt {
     pub fn save_state(&self) -> Result<Vec<u8>, String> { let ins: Vec<&Inst> = self.insts.iter().filter(|i| i.alive && !i.dying).collect(); serde_json::to_vec(&(self.frame_no, &self.g, ins, self.timer, self.cam, &self.groups, self.rng)).map_err(|e| e.to_string()) }
     pub fn load_state(&mut self, b: &[u8]) -> Result<(), String> {
         let (n, g, ins, timer, cam, groups, rng): (usize, Globals, Vec<Inst>, f64, (f64, f64), Vec<bool>, u64) = serde_json::from_slice(b).map_err(|e| e.to_string())?; if n >= self.app.frames.len() { return Err("The saved game belongs to a different version of the project".into()); }
-        self.start(n); self.trans = None; self.g = g; for (i, n) in self.g.names.iter_mut().enumerate() { if *n == format!("Jugador {}", i + 1) { *n = format!("Player {}", i + 1); } } while self.g.keys.len() < 4 { self.g.keys.push(PlayerCtl::default().keys); } self.insts.clear(); self.by_obj.clear(); self.contacts.clear(); self.free.clear();
-        for mut i in ins { let Some(d) = self.prog.defs.get(&i.obj).cloned() else { continue }; i.kind = catalog::get(&d.kind); i.layer = i.layer.min(self.layers.len() - 1); self.next_fixed = self.next_fixed.max(i.fixed + 1); self.next_z = self.next_z.max(i.z + 1); if d.kind == "picture" { i.custom = self.app.images.get(&d.img("image")).cloned(); } if d.kind == "subapp" { let mut e = std::mem::take(&mut i.ext); self.init_ext(&d, &mut i); std::mem::swap(&mut e.sub, &mut i.ext.sub); i.ext = e; } self.by_obj.entry(i.obj).or_default().push(self.insts.len()); self.insts.push(i); }
+        self.start(n); self.trans = None; self.space = None; self.g = g; for (i, n) in self.g.names.iter_mut().enumerate() { if *n == format!("Jugador {}", i + 1) { *n = format!("Player {}", i + 1); } } while self.g.keys.len() < 4 { self.g.keys.push(PlayerCtl::default().keys); } self.insts.clear(); self.by_obj.clear(); self.contacts.clear(); self.free.clear();
+        for mut i in ins { let Some(d) = self.prog.defs.get(&i.obj).cloned() else { continue }; i.kind = catalog::get(&d.kind); i.layer = i.layer.min(self.layers.len() - 1); self.next_fixed = self.next_fixed.max(i.fixed + 1); self.next_z = self.next_z.max(i.z + 1); if d.kind == "picture" { i.custom = self.app.images.get(&d.img("image")).cloned(); } if d.kind == "subapp" { let mut e = std::mem::take(&mut i.ext); self.init_ext(&d, &mut i); std::mem::swap(&mut e.sub, &mut i.ext.sub); i.ext = e; } self.by_obj.entry(i.obj).or_default().push(self.insts.len()); let p = i.part.clone(); self.insts.push(i); if let Some(p) = p { let k = self.insts.len() - 1; self.set_part(k, p); } }
         self.timer = timer; self.cam = cam; if groups.len() == self.groups.len() { self.groups = groups; } self.rng = rng | 1; Ok(())
     }
 }

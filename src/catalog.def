@@ -457,6 +457,7 @@ C pickanyrandom|Selection|Pick any object at random|
 C pickid|Selection|Pick the object with fixed value {0}|e
 C pickline|Selection|Pick the objects on the line ({0}, {1}) to ({2}, {3})|e,e,e,e
 A create|Create|Create {0} at {1}|o,pos
+A create3|Create|Create {0} in 3D at ({1}, {2}, {3})|o,e,e,e
 A createat|Create|Create {0} at ({1}, {2}), layer {3}|o,e,e,e
 A createname|Create|Create the object named {0} at ({1}, {2}), layer {3}|s,e,e,e
 E Total||Total number of objects
@@ -1113,3 +1114,45 @@ A load|File|Load from {0}|s
 E ItemQty|name$|Quantity of an item
 E ItemCount||Number of different items
 E ItemName$|n|Name of item n (from 1)
+@+d3|||
+T touch3|3D collisions|{o} touches {0}|o
+C istouch3|3D collisions|{o} is touching {0}|o
+C near3|3D position|{o} is closer than {0} m to {1}|e,o
+C x3|3D position|The 3D X of {o} {0}|c
+C y3|3D position|The height (Y) of {o} {0}|c
+C z3|3D position|The 3D Z of {o} {0}|c
+T fell3|3D position|{o} falls out of the world|
+C ground3|3D position|{o} (character) is on the ground|
+A setpos3|3D position|Set 3D position to ({0}, {1}, {2})|e,e,e
+A move3|3D position|Move by ({0}, {1}, {2})|e,e,e
+A respawn3|3D position|Return to the starting position|
+A setrot3|3D rotation|Set rotation to ({0}, {1}, {2}) degrees|e,e,e
+A look3|3D rotation|Turn towards {0}|o
+A setsize3|3D appearance|Set size to ({0}, {1}, {2})|e,e,e
+A setcolor3|3D appearance|Set color to {0}|e
+A setalpha3|3D appearance|Set transparency to {0} %|e
+A setmat3|3D appearance|Use material {0}|ch[Plastic;Wood;Brick;Grass;Metal;Neon;Checker;Concrete]
+A setvel3|3D physics|Set velocity to ({0}, {1}, {2}) m/s|e,e,e
+A impulse3|3D physics|Push by ({0}, {1}, {2}) m/s|e,e,e
+A anchor3|3D physics|Anchor (stop physics)|
+A unanchor3|3D physics|Release (use physics)|
+A solid3|3D physics|Make solid|
+A ghost3|3D physics|Let everything pass through|
+E X3||3D X position in meters
+E Y3||Height in meters
+E Z3||3D Z position in meters
+E RotX3||Rotation around X
+E RotY3||Rotation around Y
+E RotZ3||Rotation around Z
+E Speed3||Speed in m/s
+
+@part3|3D Part|3D|vis,life,val,d3,hiddenext,three|Block, sphere, cylinder, wedge or cone of a 3D frame
+P motion|Automatic motion|choice[None;Spin;Back and forth;Chase the character]|0
+P mspeed|Motion speed|num|3
+P mdist|Motion distance|num|5
+@player3|3D Character|3D|vis,life,val,d3,hiddenext,three|Person moved with WASD or the arrows; Space jumps, right drag turns the camera
+P speed|Walking speed (m/s)|num|7
+P jump|Jump speed (m/s)|num|9
+P first|First person|bool|0
+@light3|3D Light|3D|vis,life,val,d3,hiddenext,three|Lamp that lights what is around it
+P range|Range (m)|num|12

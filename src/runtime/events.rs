@@ -4,7 +4,7 @@ use super::*;
 #[derive(Debug)] pub enum CP { E(Ast), C(Cmp, Ast), R(Param) }
 #[derive(Debug)] pub struct CItem { pub obj: ObjId, pub kind: &'static TypeDef, pub id: String, pub p: Vec<CP>, pub not: bool, pub trig: bool }
 #[derive(Debug)] pub struct CEvent { pub branches: Vec<Vec<CItem>>, pub logical: bool, pub acts: Vec<CItem>, pub groups: Vec<usize>, pub children: Vec<usize>, pub label: String }
-#[derive(Default)] pub struct Program { pub evs: Vec<CEvent>, pub top: Vec<usize>, pub index: HashMap<String, Vec<usize>>, pub groups: Vec<(String, bool)>, pub defs: HashMap<ObjId, Rc<ObjectDef>>, pub pairs: Rc<Vec<(ObjId, ObjId)>>, pub back_objs: Vec<ObjId>, pub errors: Vec<String> }
+#[derive(Default)] pub struct Program { pub evs: Vec<CEvent>, pub top: Vec<usize>, pub index: HashMap<String, Vec<usize>>, pub groups: Vec<(String, bool)>, pub defs: HashMap<ObjId, Rc<ObjectDef>>, pub pairs: Rc<Vec<(ObjId, ObjId)>>, pub pairs3: Rc<Vec<(ObjId, ObjId)>>, pub back_objs: Vec<ObjId>, pub errors: Vec<String> }
 #[derive(Clone, Default)] pub struct EvState { pub done: bool, pub prev: bool, pub count: i32, pub last: Option<f64>, pub every: HashMap<usize, f64>, pub at: HashSet<usize> }
 #[derive(Clone)] pub struct Trig { pub obj: ObjId, pub id: &'static str, pub inst: Option<usize>, pub other: Option<usize>, pub val: Val, pub ch: i32 }
 impl Default for Trig { fn default() -> Self { Self { obj: 0, id: "", inst: None, other: None, val: Val::I(0), ch: 0 } } }
@@ -17,10 +17,10 @@ impl Program {
         if f.include_frame > 0 && f.include_frame as usize != frame + 1 { if let Some(o) = app.frames.get(f.include_frame as usize - 1) { p.lines(app, &o.events, &[], &mut top, "Included frame", false); } }
         if f.global_events { p.lines(app, &app.gevents, &[], &mut top, "Global", false); }
         for o in &app.objects { for b in &o.behaviours { p.lines(app, &b.events, &[], &mut top, &format!("{} / {}", o.name, b.name), false); } }
-        p.top = top; let mut pairs = vec![];
+        p.top = top; let mut pairs = vec![]; let mut pairs3 = vec![];
         for (i, e) in p.evs.iter().enumerate() { for b in &e.branches { for (n, c) in b.iter().enumerate() { if c.trig && n == 0 { let v = p.index.entry(c.id.clone()).or_default(); if v.last() != Some(&i) { v.push(i); } }
-            if c.id == "collide" { if let Some(CP::R(Param::Obj(o))) = c.p.first() { if !pairs.contains(&(c.obj, *o)) && !pairs.contains(&(*o, c.obj)) { pairs.push((c.obj, *o)); } } } if c.id == "collideback" && !p.back_objs.contains(&c.obj) { p.back_objs.push(c.obj); } } } }
-        p.pairs = Rc::new(pairs); p
+            if c.id == "touch3" { if let Some(CP::R(Param::Obj(o))) = c.p.first() { if !pairs3.contains(&(c.obj, *o)) { pairs3.push((c.obj, *o)); } } } if c.id == "collide" { if let Some(CP::R(Param::Obj(o))) = c.p.first() { if !pairs.contains(&(c.obj, *o)) && !pairs.contains(&(*o, c.obj)) { pairs.push((c.obj, *o)); } } } if c.id == "collideback" && !p.back_objs.contains(&c.obj) { p.back_objs.push(c.obj); } } } }
+        p.pairs = Rc::new(pairs); p.pairs3 = Rc::new(pairs3); p
     }
     fn lines(&mut self, app: &App, ls: &[Line], groups: &[usize], out: &mut Vec<usize>, path: &str, child: bool) {
         for (n, l) in ls.iter().enumerate() { let label = format!("{path} · {}", n + 1); match l {
@@ -103,7 +103,7 @@ impl Rt {
                 "clickobj" => { if self.int(p, 0) != t.ch { return false; } let o = Self::objp(p, 1); let l = self.over(o); let r = !l.is_empty(); self.set_sel(o, l); r } _ => true };
         }
         let Some(mut i) = t.inst else { return false };
-        if t.id == "collide" { let o = Self::objp(p, 0); let Some(mut j) = t.other else { return false }; if !(self.is_a(i, c.obj) && self.is_a(j, o)) { std::mem::swap(&mut i, &mut j); if !(self.is_a(i, c.obj) && self.is_a(j, o)) { return false; } } if self.insts[i].obj == self.insts[j].obj { self.set_sel(c.obj, vec![i, j]); } else { self.set_sel(o, vec![j]); if is_qualifier(c.obj) || is_qualifier(o) { for m in self.members(c.obj) { if m != self.insts[j].obj { self.sel.insert(m, vec![]); } } let ob = self.insts[i].obj; self.sel.insert(ob, vec![i]); } else { self.set_sel(c.obj, vec![i]); } } return true; }
+        if t.id == "collide" || t.id == "touch3" { let o = Self::objp(p, 0); let Some(mut j) = t.other else { return false }; if !(self.is_a(i, c.obj) && self.is_a(j, o)) { std::mem::swap(&mut i, &mut j); if !(self.is_a(i, c.obj) && self.is_a(j, o)) { return false; } } if self.insts[i].obj == self.insts[j].obj { self.set_sel(c.obj, vec![i, j]); } else { self.set_sel(o, vec![j]); if is_qualifier(c.obj) || is_qualifier(o) { for m in self.members(c.obj) { if m != self.insts[j].obj { self.sel.insert(m, vec![]); } } let ob = self.insts[i].obj; self.sel.insert(ob, vec![i]); } else { self.set_sel(c.obj, vec![i]); } } return true; }
         if !self.is_a(i, c.obj) { return false; } self.set_sel(c.obj, vec![i]); self.cur = Some((i, 0));
         let r = match t.id { "foreach" | "eachkey" | "pathnamed" => self.st(p, 0).eq_ignore_ascii_case(&t.val.s()), "leave" | "enter" => { let s = self.int(p, 0); s == 0 || s == t.ch } "animend" => self.int(p, 0) == t.ch, "answer" => self.cmp(p, 0, &t.val), "chosenn" | "buttonn" => self.int(p, 0) == t.ch, "down" => self.int(p, 0) == t.val.i() && self.int(p, 1) == t.ch, _ => true };
         self.cur = None; r

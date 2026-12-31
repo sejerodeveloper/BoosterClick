@@ -33,7 +33,10 @@ impl Canvas {
     pub fn get(&self, x: i32, y: i32) -> [u8; 3] { if x < 0 || y < 0 || x >= self.w || y >= self.h { return [0; 3]; } let i = ((y * self.w + x) * 4) as usize; [self.px[i], self.px[i + 1], self.px[i + 2]] }
     #[inline] pub fn blend(&mut self, x: i32, y: i32, s: [u8; 4], p: &Paint) {
         if s[3] == 0 || x < 0 || y < 0 || x >= self.w || y >= self.h { return; }
-        let i = ((y * self.w + x) * 4) as usize; let d = &mut self.px[i..i + 3];
+        let i = ((y * self.w + x) * 4) as usize;
+        // Over a 3D scene the canvas starts transparent.
+        let da = self.px[i + 3] as f64 / 255.0; if da < 1.0 { let a = s[3] as f64 / 255.0 * p.alpha; let o = a + da * (1.0 - a); if o <= 0.0 { return; } let c = apply_shader(p.shader, p.sp, [s[0] as f64, s[1] as f64, s[2] as f64], x, y); for k in 0..3 { let v = (c[k] * p.rgb[k] as f64 / 255.0).clamp(0.0, 255.0); self.px[i + k] = ((v * a + self.px[i + k] as f64 * da * (1.0 - a)) / o).round() as u8; } self.px[i + 3] = (o * 255.0).round() as u8; return; }
+        let d = &mut self.px[i..i + 3];
         let a = s[3] as f64 / 255.0 * p.alpha;
         if p.ink == Ink::Normal && p.shader == Shader::None && p.rgb == [255; 3] && a >= 0.999 { d.copy_from_slice(&s[..3]); return; }
         let mut c = [s[0] as f64, s[1] as f64, s[2] as f64];
@@ -123,14 +126,14 @@ impl Default for Fonts { fn default() -> Self { Self::new() } }
 impl Fonts {
     pub fn new() -> Self { Self { map: HashMap::new(), glyphs: HashMap::new(), base: std::rc::Rc::new(fontdue::Font::from_bytes(epaint_default_fonts::UBUNTU_LIGHT, Default::default()).expect("bundled font")) } }
     /// Installed font files: visible name (without extension).
-    pub fn installed() -> Vec<String> { let mut v: Vec<String> = std::fs::read_dir(font_dir()).into_iter().flatten().flatten().filter_map(|e| { let p = e.path(); matches!(p.extension()?.to_str()?.to_lowercase().as_str(), "ttf" | "otf").then(|| p.file_stem()?.to_str().map(String::from)).flatten() }).collect(); v.sort(); v }
+    pub fn installed() -> Vec<String> { let mut v: Vec<String> = font_paths().iter().filter_map(|p| { matches!(p.extension()?.to_str()?.to_lowercase().as_str(), "ttf" | "otf").then(|| p.file_stem()?.to_str().map(String::from)).flatten() }).collect(); v.sort(); v.dedup(); v }
     fn get(&mut self, s: &TextStyle) -> std::rc::Rc<fontdue::Font> {
         let f = self.map.entry((s.font.into(), s.bold, s.italic)).or_insert_with(|| {
             // With no font chosen, bold and italic use Arial if it is installed.
             let base = if s.font.is_empty() { if s.bold || s.italic { "arial" } else { return None } } else { s.font };
             if base.contains(['/', '\\']) { return None; }
             let suf: &[&str] = match (s.bold, s.italic) { (true, true) => &["bi", "z", ""], (true, false) => &["bd", "b", ""], (false, true) => &["i", ""], _ => &[""] };
-            suf.iter().flat_map(|x| [format!("{base}{x}.ttf"), format!("{base}{x}.otf")]).find_map(|n| fontdue::Font::from_bytes(std::fs::read(font_dir().join(n)).ok()?, Default::default()).ok()).map(std::rc::Rc::new)
+            suf.iter().flat_map(|x| [format!("{base}{x}.ttf"), format!("{base}{x}.otf")]).find_map(|n| fontdue::Font::from_bytes(read_font(&n)?, Default::default()).ok()).map(std::rc::Rc::new)
         });
         f.clone().unwrap_or_else(|| self.base.clone())
     }
@@ -160,7 +163,17 @@ impl Fonts {
         }
     }
 }
-fn font_dir() -> std::path::PathBuf { std::path::PathBuf::from(std::env::var("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts") }
+/// Every font file installed in the system, looking inside subfolders.
+fn font_paths() -> &'static [std::path::PathBuf] { static P: std::sync::OnceLock<Vec<std::path::PathBuf>> = std::sync::OnceLock::new(); P.get_or_init(|| {
+    let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default()); let mut dirs = if cfg!(windows) { vec![std::path::PathBuf::from(std::env::var("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts")] } else if cfg!(target_os = "macos") { vec!["/System/Library/Fonts".into(), "/Library/Fonts".into(), home.join("Library/Fonts")] } else { vec!["/usr/share/fonts".into(), "/usr/local/share/fonts".into(), home.join(".local/share/fonts"), home.join(".fonts")] };
+    let mut out = vec![]; while let Some(d) = dirs.pop() { for e in std::fs::read_dir(d).into_iter().flatten().flatten() { let Ok(t) = e.file_type() else { continue }; if t.is_dir() { dirs.push(e.path()); } else { out.push(e.path()); } } } out }) }
+type FontFiles = Vec<(String, std::sync::Arc<Vec<u8>>)>;
+static EMBEDDED: std::sync::OnceLock<FontFiles> = std::sync::OnceLock::new();
+/// Fonts that travel inside an exported game.
+pub fn embed_fonts(f: FontFiles) { let _ = EMBEDDED.set(f); }
+fn read_font(n: &str) -> Option<Vec<u8>> { if let Some(f) = EMBEDDED.get().and_then(|l| l.iter().find(|f| f.0.eq_ignore_ascii_case(n))) { return Some((*f.1).clone()); } font_paths().iter().find(|p| p.file_name().is_some_and(|f| f.eq_ignore_ascii_case(n))).and_then(|p| std::fs::read(p).ok()) }
+/// Files of a font and its bold and italic variants.
+pub fn font_files(base: &str) -> Vec<(String, Vec<u8>)> { ["", "bi", "z", "bd", "b", "i"].iter().flat_map(|x| [format!("{base}{x}.ttf"), format!("{base}{x}.otf")]).filter_map(|n| read_font(&n).map(|b| (n, b))).collect() }
 
 /// Blends two images for a transition; `t` goes from 0 to 1.
 pub fn transition(kind: &str, a: &[u8], b: &[u8], w: i32, h: i32, t: f64, out: &mut Vec<u8>) {
@@ -180,6 +193,6 @@ pub fn transition(kind: &str, a: &[u8], b: &[u8], w: i32, h: i32, t: f64, out: &
             "zoom" => { let s = t.max(0.001); let (p, q) = ((u - 0.5) / s + 0.5, (v - 0.5) / s + 0.5); if (0.0..1.0).contains(&p) && (0.0..1.0).contains(&q) { at(b, (p * fw) as i32, (q * fh) as i32) } else { at(a, x, y) } }
             "turn" => pick((v - 0.5).atan2(u - 0.5) / std::f64::consts::TAU + 0.5 < t), _ => at(b, x, y),
         };
-        out[i..i + 3].copy_from_slice(&c);
+        out[i..i + 3].copy_from_slice(&c); out[i + 3] = (a[i + 3] as f64 + (b[i + 3] as f64 - a[i + 3] as f64) * t) as u8;
     } }
 }

@@ -256,7 +256,7 @@ impl Rt {
             ("inventory", "clear") => if !self.insts[i].ext.map.is_empty() { self.insts[i].ext.map.clear(); self.fire_inst(i, "changed", Val::I(0)); },
             ("inventory", "save") => { let f = self.st(p, 0); let r = if f.trim().is_empty() { Err("Missing file name".into()) } else { let m: BTreeMap<&String, i32> = self.insts[i].ext.map.iter().map(|(k, v)| (k, v.i())).collect(); serde_json::to_vec_pretty(&m).map_err(|e| e.to_string()).and_then(|b| std::fs::write(self.path(&f), b).map_err(|e| e.to_string())) }; self.fail(i, r); }
             ("inventory", "load") => { let f = self.st(p, 0); match std::fs::read(self.path(&f)).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice::<BTreeMap<String, i32>>(&b).map_err(|e| e.to_string())) { Ok(m) => { self.insts[i].ext.map = m.into_iter().filter(|x| x.1 > 0).map(|(k, v)| (k, Val::I(v))).collect(); self.fire_inst(i, "changed", Val::I(0)); } Err(e) => self.fail(i, Err(e)) } }
-            _ => return false,
+            _ => return self.act3(i, a),
         }
         true
     }
@@ -268,12 +268,13 @@ impl Rt {
             ("dialogue", "cmpline") => { let v = Val::I(self.insts[i].ext.sel + 1); self.cmp(p, 0, &v) }
             ("inventory", "has") => { let (n, q) = (self.st(p, 0), self.int(p, 1)); self.insts[i].ext.map.get(&n).map_or(0, |v| v.i()) >= q }
             ("inventory", "empty") => self.insts[i].ext.map.is_empty(),
-            _ => return None,
+            _ => return self.test3(i, c),
         })
     }
 
     pub(crate) fn expr_extra(&mut self, i: usize, kid: &str, n: &str, a: &[Val]) -> Option<Val> {
         let s = |k: usize| a.get(k).map_or(String::new(), |v| v.s());
+        if let Some(v) = self.expr3(i, n) { return Some(v); }
         let e = &self.insts[i].ext;
         let line = || e.lines.get(e.sel as usize).map_or("", |l| l.as_str());
         Some(match (kid, n) {

@@ -227,11 +227,12 @@ pub struct Frame {
     pub layers: Vec<Layer>, pub instances: Vec<Instance>, pub events: Vec<Line>,
     pub fade_in: Transition, pub fade_out: Transition, pub seed: i32, pub max_objects: u32, pub global_events: bool,
     pub title_in_caption: bool, pub timer_moves: bool, pub move_base: u32, pub outside_collisions: bool, pub keep_display: bool, pub include_frame: i32, pub hidden_columns: Vec<ObjId>,
+    pub three: bool, pub parts: Vec<crate::three::Part3>, pub gravity: f64, pub fog: f64,
 }
 impl Default for Frame {
     fn default() -> Self {
         Self { name: "Frame 1".into(), w: 640, h: 480, vw: 0, vh: 0, back: [255; 3], password: String::new(), layers: vec![Layer::default()], instances: vec![], events: vec![],
-            fade_in: Default::default(), fade_out: Default::default(), seed: -1, max_objects: 1000, global_events: true, title_in_caption: false, timer_moves: false, move_base: 60, outside_collisions: true, keep_display: false, include_frame: 0, hidden_columns: vec![] }
+            fade_in: Default::default(), fade_out: Default::default(), seed: -1, max_objects: 1000, global_events: true, title_in_caption: false, timer_moves: false, move_base: 60, outside_collisions: true, keep_display: false, include_frame: 0, hidden_columns: vec![], three: false, parts: vec![], gravity: 20.0, fog: 250.0 }
     }
 }
 
@@ -265,6 +266,13 @@ impl Default for App {
     }
 }
 impl App {
+    /// Adds a frame with a floor and a character ready to play.
+    pub fn add_frame3(&mut self) {
+        let get = |a: &mut Self, k: &str| match a.objects.iter().find(|o| o.kind == k) { Some(o) => o.id, None => a.new_object(k) };
+        let (floor, hero) = (self.new_object("part3"), get(self, "player3")); let n = self.unique_name("Baseplate"); self.rename_object(floor, &n);
+        let p = crate::three::Part3::default(); let parts = vec![crate::three::Part3 { uid: 1, obj: floor, name: n, pos: [0.0, -0.5, 0.0], size: [80.0, 1.0, 80.0], color: [98, 142, 82], material: 3, ..p.clone() }, crate::three::Part3 { uid: 2, obj: hero, name: "Character".into(), pos: [0.0, 1.0, 8.0], size: [1.0, 2.0, 1.0], color: [40, 110, 200], ..p }];
+        self.frames.push(Frame { name: format!("3D Frame {}", self.frames.len() + 1), w: self.w, h: self.h, three: true, back: [140, 190, 235], parts, ..Default::default() });
+    }
     pub fn object(&self, id: ObjId) -> Option<&ObjectDef> { self.objects.iter().find(|o| o.id == id) }
     pub fn object_mut(&mut self, id: ObjId) -> Option<&mut ObjectDef> { self.objects.iter_mut().find(|o| o.id == id) }
     pub fn add_image(&mut self, i: Image) -> ImgId { let id = self.images.keys().last().map_or(1, |k| k + 1); self.images.insert(id, Arc::new(i)); id }
@@ -320,7 +328,7 @@ impl App {
     }
     pub fn delete_object(&mut self, id: ObjId) {
         self.objects.retain(|o| o.id != id);
-        for f in &mut self.frames { f.instances.retain(|i| i.obj != id); }
+        for f in &mut self.frames { f.instances.retain(|i| i.obj != id); f.parts.retain(|p| p.obj != id); }
         self.all_lines(&mut |ls| retain_items(ls, &|it| it.obj != id && !it.p.iter().any(|p| matches!(p, Param::Obj(o) if *o == id))));
     }
     /// Removes images that nothing uses.
