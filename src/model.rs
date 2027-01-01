@@ -339,6 +339,7 @@ impl App {
             for p in o.props.values() { if let PVal::I(i) = p { used.insert(*i); } }
         }
         self.all_lines(&mut |ls| for_items(ls, &mut |it| for p in &it.p { if let Param::Image(i) = p { used.insert(*i); } }));
+        for f in &self.frames { used.extend(f.parts.iter().map(|p| p.texture)); }
         self.images.retain(|k, _| used.contains(k));
     }
     pub fn save(&self, p: &std::path::Path) -> Result<(), String> {

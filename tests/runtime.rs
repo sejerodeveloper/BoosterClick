@@ -207,3 +207,28 @@ fn s(t: &str) -> Param { e(&format!("\"{t}\"")) }
     let mut r = run(a, 2); let w = r.popup_windows(); assert_eq!(w.len(), 1); assert_eq!(w[0].buttons, ["OK", "Cancel"]);
     r.popup_answer(w[0].inst, Some(1)); r.tick(16.0, inp()); assert_eq!((gv(&r, 0), gv(&r, 1)), (Val::I(1), Val::I(1))); assert!(r.popup_windows().is_empty());
 }
+#[test] fn joints_particles_and_terrain() {
+    use boosterclick::three::{Part3, TERRAIN};
+    let mut a = App::default(); a.frames.clear(); a.add_frame3();
+    let (hook, ball, fx) = (a.new_object("part3"), a.new_object("part3"), a.new_object("particles3"));
+    let f = &mut a.frames[0]; let base = Part3::default(); f.parts.retain(|p| p.uid == 1); f.parts[0].shape = TERRAIN; f.parts[0].size = [40.0, 4.0, 40.0];
+    f.parts.push(Part3 { uid: 2, obj: hook, pos: [0.0, 20.0, 0.0], ..base.clone() });
+    f.parts.push(Part3 { uid: 3, obj: ball, pos: [0.0, 17.0, 0.0], size: [1.0; 3], anchored: false, ..base.clone() });
+    f.parts.push(Part3 { uid: 4, obj: fx, pos: [5.0, 5.0, 5.0], ..base });
+    f.events = vec![ev(vec![once()], vec![it(ball, "jrope3", vec![Param::Obj(hook), e("5")])])];
+    let r = run(a, 240); let s = r.scene3().unwrap();
+    // The ball stays hanging at rope length instead of falling to the ground.
+    let b = s.draws.iter().find(|d| d.size.x == 1.0 && d.size.y == 1.0).unwrap(); assert!((b.pos.y - 15.0).abs() < 0.5, "{}", b.pos);
+    assert!(s.draws.iter().any(|d| d.shape == 2), "rope is drawn");
+    assert!(s.draws.iter().filter(|d| d.material == 5).count() > 20, "particles");
+    assert!(s.draws[0].mesh.as_ref().is_some_and(|m| m.len() == 48 * 48 * 48));
+}
+#[test] fn joints_hold_objects_together() {
+    let mut a = App::default(); let j = a.new_object("joint2d"); let (hook, ball, moon) = (a.new_object("active"), a.new_object("active"), a.new_object("active"));
+    put(&mut a, j, 0.0, 0.0); put(&mut a, hook, 200.0, 50.0); put(&mut a, ball, 200.0, 90.0); put(&mut a, moon, 260.0, 50.0);
+    let phys = a.new_object("physics"); put(&mut a, phys, 0.0, 0.0);
+    a.object_mut(ball).unwrap().movements = vec![Movement::new("ph_body")];
+    a.frames[0].events = vec![ev(vec![once()], vec![it(j, "p_rope", vec![Param::Obj(ball), Param::Obj(hook), e("80")]), it(j, "p_motor", vec![Param::Obj(moon), Param::Obj(hook), e("90")])])];
+    let r = run(a, 300); let at = |o| { let t = r.insts.iter().find(|t| t.alive && t.obj == o).unwrap(); (t.x, t.y) }; let (h, b, m) = (at(hook), at(ball), at(moon));
+    let rope = (b.0 - h.0).hypot(b.1 - h.1); assert!((rope - 80.0).abs() < 3.0, "{rope}"); assert!(((m.0 - h.0).hypot(m.1 - h.1) - 60.0).abs() < 1e-6, "{m:?}");
+}

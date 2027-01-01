@@ -59,6 +59,7 @@ impl Rt {
             "statemachine" => { e.text = d.text("first"); e.key = e.text.clone(); }
             "translator" => { e.lines = d.list("texts"); e.text = d.text("lang"); }
             "stopwatch" => e.on = d.flag("start"),
+            "joint2d" => e.on = true,
             "windowctl" | "sysinfo" | "stack" | "queue" | "set" | "dictionary" | "table" | "jsondoc" | "stats" => {}
             "pdfdoc" => e.text = d.text("title"),
             _ => {}

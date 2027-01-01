@@ -29,7 +29,7 @@ impl Rt {
         }
     }
 
-    fn live(&self, kind: &str) -> Vec<usize> { (0..self.insts.len()).filter(|i| { let t = &self.insts[*i]; t.alive && !t.dying && t.kind.id == kind && t.ext.on }).collect() }
+    pub(super) fn live(&self, kind: &str) -> Vec<usize> { (0..self.insts.len()).filter(|i| { let t = &self.insts[*i]; t.alive && !t.dying && t.kind.id == kind && t.ext.on }).collect() }
 
     pub fn add_toast(&mut self, text: String, ms: f64) { if self.toasts.len() >= 6 { self.toasts.remove(0); } self.toasts.push((text, ms.clamp(200.0, 600_000.0))); }
 

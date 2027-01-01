@@ -62,6 +62,7 @@ impl Rt {
     /// Head-up displays of the extensions, drawn over the game.
     pub(crate) fn draw_packs(&mut self) {
         let (cw, ch) = (self.canvas.w as f64, self.canvas.h as f64);
+        self.draw_joints();
         for i in 0..self.insts.len() {
             let t = &self.insts[i]; if !t.alive || t.dying || !t.visible { continue; }
             let (x, y, kind) = (t.x, t.y, t.kind.id);
@@ -105,6 +106,7 @@ impl Rt {
     }
 
     pub(crate) fn act_pack(&mut self, i: usize, kid: &str, a: &CItem) -> bool {
+        if kid == "joint2d" { return self.act_joint(i, a); }
         let p = &a.p; let id = a.id.as_str();
         match (kid, id) {
             ("healthbar", "p_damage" | "p_heal" | "p_set") => {
@@ -205,5 +207,77 @@ impl Rt {
             "LootResult$" => Val::S(e.key.clone()), "Spawned" => Val::I(e.sel),
             _ => return self.expr_data(i, n, a),
         })
+    }
+}
+
+/// Numbers stored per joint: kind, first instance, second instance, length, strength.
+const LINK: usize = 5;
+impl Rt {
+    fn act_joint(&mut self, i: usize, a: &CItem) -> bool {
+        let p = &a.p; let first = |s: &mut Self, k: usize| s.selected(Self::objp(p, k)).first().copied();
+        match a.id.as_str() {
+            "p_rope" | "p_rod" | "p_spring" => {
+                let (Some(x), Some(y)) = (first(self, 0), first(self, 1)) else { return true }; if x == y { return true; }
+                let mut len = self.num(p, 2); if len <= 0.0 { len = (self.insts[x].x - self.insts[y].x).hypot(self.insts[x].y - self.insts[y].y); }
+                let k = match a.id.as_str() { "p_rope" => 0.0, "p_rod" => 1.0, _ => 2.0 }; let power = if k == 2.0 { self.num(p, 3).max(0.0) } else { 0.0 };
+                let link = [k, self.insts[x].fixed as f64, self.insts[y].fixed as f64, len, power]; let d = &mut self.insts[i].ext.data; if d.len() < 500 * LINK { d.extend(link); }
+            }
+            "p_motor" => {
+                let (Some(x), Some(y)) = (first(self, 0), first(self, 1)) else { return true }; if x == y { return true; }
+                let (dx, dy) = (self.insts[x].x - self.insts[y].x, self.insts[x].y - self.insts[y].y); let speed = self.num(p, 2);
+                // For motors the length is the radius and the fifth number the angle; the speed is kept in the kind.
+                let link = [100_000.0 + speed, self.insts[x].fixed as f64, self.insts[y].fixed as f64, dx.hypot(dy).max(1.0), dy.atan2(dx)]; let d = &mut self.insts[i].ext.data; if d.len() < 500 * LINK { d.extend(link); }
+            }
+            "p_detach" => { let o = Self::objp(p, 0); let gone: Vec<f64> = self.selected(o).iter().map(|k| self.insts[*k].fixed as f64).collect(); let d = &mut self.insts[i].ext.data; *d = d.chunks(LINK).filter(|c| !gone.contains(&c[1]) && !gone.contains(&c[2])).flatten().copied().collect(); }
+            "p_clear" => self.insts[i].ext.data.clear(),
+            _ => return false,
+        }
+        true
+    }
+    fn by_fixed(&self, f: f64) -> Option<usize> { self.insts.iter().position(|t| t.alive && !t.dying && t.fixed as f64 == f) }
+    /// Applied after the movements: pulls joined objects back to where their joint allows.
+    pub(crate) fn solve_joints(&mut self) {
+        let dt = (self.dt / 1000.0).min(0.05); if dt <= 0.0 { return; }
+        for i in self.live("joint2d") {
+            let data = std::mem::take(&mut self.insts[i].ext.data); let mut keep = Vec::with_capacity(data.len());
+            for c in data.chunks_exact(LINK) {
+                let (Some(x), Some(y)) = (self.by_fixed(c[1]), self.by_fixed(c[2])) else { continue }; let mut c = [c[0], c[1], c[2], c[3], c[4]];
+                if c[0] >= 50_000.0 {
+                    c[4] += (c[0] - 100_000.0).to_radians() * dt; let (cx, cy) = (self.insts[y].x, self.insts[y].y);
+                    let t = &mut self.insts[x]; t.x = cx + c[3] * c[4].cos(); t.y = cy + c[3] * c[4].sin(); t.mv.vx = 0.0; t.mv.vy = 0.0;
+                } else {
+                    let weight = |s: &Self, k: usize| { let m = &s.insts[k].mv; if !m.kind.starts_with("ph_") || m.kind == "ph_static" { 0.0 } else { 1.0 / m.get("mass").max(0.01) } };
+                    let (wx, wy) = (weight(self, x), weight(self, y)); let (dx, dy) = (self.insts[y].x - self.insts[x].x, self.insts[y].y - self.insts[x].y); let l = dx.hypot(dy);
+                    // Without physics on either end, the second object follows the first.
+                    let (wx, wy) = if wx + wy == 0.0 { (0.0, 1.0) } else { (wx, wy) };
+                    if l > 1e-6 && (c[0] != 0.0 || l > c[3]) {
+                        let (nx, ny) = (dx / l, dy / l); let stretch = l - c[3];
+                        if c[0] == 2.0 {
+                            let rel = (self.insts[y].mv.vx - self.insts[x].mv.vx) * nx + (self.insts[y].mv.vy - self.insts[x].mv.vy) * ny; let pull = (c[4] * stretch + rel * 0.5) * dt;
+                            for (k, w, s) in [(x, wx, 1.0), (y, wy, -1.0)] { let m = &mut self.insts[k].mv; m.vx += nx * pull * w * s; m.vy += ny * pull * w * s; }
+                        } else {
+                            let rel = (self.insts[y].mv.vx - self.insts[x].mv.vx) * nx + (self.insts[y].mv.vy - self.insts[x].mv.vy) * ny; let speed = if c[0] == 1.0 || rel > 0.0 { rel } else { 0.0 };
+                            for (k, w, s) in [(x, wx, 1.0), (y, wy, -1.0)] { let share = w / (wx + wy); let t = &mut self.insts[k]; t.x += nx * stretch * share * s; t.y += ny * stretch * share * s; t.mv.vx += nx * speed * share * s; t.mv.vy += ny * speed * share * s; }
+                        }
+                    }
+                }
+                keep.extend(c);
+            }
+            self.insts[i].ext.data = keep;
+        }
+    }
+    /// A line made of small squares.
+    fn line(&mut self, ax: f64, ay: f64, bx: f64, by: f64, color: [u8; 3]) {
+        let n = ((bx - ax).hypot(by - ay) / 2.0).ceil().clamp(1.0, 600.0) as i32;
+        for k in 0..=n { let t = k as f64 / n as f64; self.panel((ax + (bx - ax) * t - 1.0, ay + (by - ay) * t - 1.0, 2.0, 2.0), color, 255, None); }
+    }
+    pub(crate) fn draw_joints(&mut self) {
+        for i in self.live("joint2d") {
+            let d = self.def(i); if !d.flag("show") { continue; } let color = d.color("color"); let data = self.insts[i].ext.data.clone();
+            for c in data.chunks_exact(LINK) {
+                let (Some(x), Some(y)) = (self.by_fixed(c[1]), self.by_fixed(c[2])) else { continue }; let (a, b) = (&self.insts[x], &self.insts[y]); let o = self.origin(a.layer, x);
+                let (ax, ay, bx, by) = (a.x - o.0, a.y - o.1, b.x - o.0, b.y - o.1); self.line(ax, ay, bx, by, color);
+            }
+        }
     }
 }

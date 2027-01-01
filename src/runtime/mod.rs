@@ -241,7 +241,7 @@ impl Rt {
         let blocked = self.overlays(); if self.after() { return; } if blocked { self.reap(); return; }
         if let Some(q) = self.question { self.answer(q); if self.question.is_some() && self.def(q).flag("pause") { return; } }
         self.timer += dt; self.triggers(); if self.after() { return; }
-        self.update_ext(); self.update_packs(); self.move_all(); self.step3(); if self.after() { return; }
+        self.update_ext(); self.update_packs(); self.move_all(); self.solve_joints(); self.step3(); if self.after() { return; }
         self.run_list(); self.resumed = false; self.after_events();
         self.animate(); self.reap(); self.after();
     }

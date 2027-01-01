@@ -1138,6 +1138,12 @@ A setalpha3|3D appearance|Set transparency to {0} %|e
 A setmat3|3D appearance|Use material {0}|ch[Plastic;Wood;Brick;Grass;Metal;Neon;Checker;Concrete]
 A setvel3|3D physics|Set velocity to ({0}, {1}, {2}) m/s|e,e,e
 A impulse3|3D physics|Push by ({0}, {1}, {2}) m/s|e,e,e
+A jrope3|3D joints|Hang from {0} with a rope of {1} m|o,e
+A jspring3|3D joints|Tie to {0} with a spring of {1} m and stiffness {2}|o,e,e
+A jmotor3|3D joints|Motor: turn around {0} at {1} degrees per second|o,e
+A jweld3|3D joints|Weld to {0}|o
+A jfree3|3D joints|Remove every joint|
+A settex3|3D appearance|Use the picture of the object named {0} as texture|s
 A anchor3|3D physics|Anchor (stop physics)|
 A unanchor3|3D physics|Release (use physics)|
 A solid3|3D physics|Make solid|
@@ -1158,6 +1164,17 @@ P mdist|Motion distance|num|5
 P speed|Walking speed (m/s)|num|7
 P jump|Jump speed (m/s)|num|9
 P first|First person|bool|0
+@particles3|3D Particles|3D|vis,life,val,d3,hiddenext,three|Sparks, smoke, rain or confetti in a 3D frame
+P on|Emitting|bool|1
+P rate|Particles per second|num|40
+P life|Life (ms)|num|1500
+P speed|Speed (m/s)|num|4
+P spread|Spread (degrees)|num|25
+P gravity|Gravity|num|3
+P psize|Particle size (m)|num|0.2
+A emit3|3D particles|Start emitting|
+A emitoff3|3D particles|Stop emitting|
+A burst3|3D particles|Burst of {0} particles|e
 @light3|3D Light|3D|vis,life,val,d3,hiddenext,three|Lamp that lights what is around it
 P range|Range (m)|num|12
 @healthbar|Health Bar|Games|life,hiddenext|Life points with a bar on screen; damage, healing and death
@@ -1487,3 +1504,12 @@ E LineTotal||Number of lines
 T p_ok|Result|{o} finishes correctly|
 T error|Result|{o} fails|
 E LastError$||Last error
+@joint2d|BoosterJoint|Physics|life,hiddenext|Ropes, rods, springs and motors between objects
+P show|Draw the joints|bool|1
+P color|Line color|color|90,70,50
+A p_rope|Joints|Rope from {0} to {1}, length {2} (0 = current)|o,o,e
+A p_rod|Joints|Rigid rod from {0} to {1}, length {2} (0 = current)|o,o,e
+A p_spring|Joints|Spring from {0} to {1}, length {2}, stiffness {3}|o,o,e,e
+A p_motor|Joints|Motor: turn {0} around {1} at {2} degrees per second|o,o,e
+A p_detach|Joints|Remove the joints of {0}|o
+A p_clear|Joints|Remove every joint|

@@ -19,6 +19,8 @@
 - **Animation editor** and configurable movements.
 - **Custom runtime** with sound, gamepads, networking and a live debugger.
 - **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
+- **Joints**: ropes, rods, springs and motors in 2D (BoosterJoint) and ropes, springs, motors and welds in 3D.
+- **3D terrain, textures and particles**: hills from a seed, pictures of your objects on parts, and particle emitters.
 - **Real pop-ups**: a Popup Window can be drawn in the game, be a separate window of the operating system, or a native message box (up to three buttons, with the labels of the system).
 - **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
 - **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
@@ -76,10 +78,9 @@ To add an extension, describe it in `src/catalog.def` and implement its entries 
 
 ## Roadmap
 
-- 3D: imported models, skeletal animation, terrain, joints, textures and particles.
+- 3D: imported models and skeletal animation.
 - Export: Android, iOS and web; own icon in the Windows file; signed macOS apps.
 - Unimplemented extensions: see the `UNAVAILABLE` list in `src/catalog.rs`.
-- Physics with joints, ropes and motors.
 - Manual testing of sound, gamepads, system dialogs and web downloads.
 
 ## License
