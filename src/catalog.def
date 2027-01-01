@@ -1143,6 +1143,9 @@ A jspring3|3D joints|Tie to {0} with a spring of {1} m and stiffness {2}|o,e,e
 A jmotor3|3D joints|Motor: turn around {0} at {1} degrees per second|o,e
 A jweld3|3D joints|Weld to {0}|o
 A jfree3|3D joints|Remove every joint|
+A playanim3|3D animation|Play the animation {0} (name or number)|s
+A stopanim3|3D animation|Stop the animation|
+A animspeed3|3D animation|Set animation speed to {0} %|e
 A settex3|3D appearance|Use the picture of the object named {0} as texture|s
 A anchor3|3D physics|Anchor (stop physics)|
 A unanchor3|3D physics|Release (use physics)|

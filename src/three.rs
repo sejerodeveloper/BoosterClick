@@ -3,17 +3,17 @@ use eframe::glow::{self, HasContext};
 pub use glam::{EulerRot, Mat3, Mat4, Quat, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
-pub const SHAPES: [&str; 6] = ["Block", "Sphere", "Cylinder", "Wedge", "Cone", "Terrain"];
+pub const SHAPES: [&str; 7] = ["Block", "Sphere", "Cylinder", "Wedge", "Cone", "Terrain", "Model"];
 pub const MATERIALS: [&str; 8] = ["Plastic", "Wood", "Brick", "Grass", "Metal", "Neon", "Checker", "Concrete"];
 /// An object placed in a 3D frame. Y points up; angles are in degrees.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Part3 { pub uid: u32, pub obj: u32, pub name: String, pub pos: [f32; 3], pub rot: [f32; 3], pub size: [f32; 3], pub color: [u8; 3], pub shape: usize, pub material: usize, pub alpha: f32, pub anchored: bool, pub solid: bool, pub bounce: f32, pub texture: u32, pub tile: f32, pub seed: u32, pub hills: f32 }
-impl Default for Part3 { fn default() -> Self { Self { uid: 0, obj: 0, name: "Part".into(), pos: [0.0, 1.0, 0.0], rot: [0.0; 3], size: [2.0; 3], color: [163, 162, 165], shape: 0, material: 0, alpha: 1.0, anchored: true, solid: true, bounce: 0.1, texture: 0, tile: 4.0, seed: 1, hills: 4.0 } } }
+pub struct Part3 { pub uid: u32, pub obj: u32, pub name: String, pub pos: [f32; 3], pub rot: [f32; 3], pub size: [f32; 3], pub color: [u8; 3], pub shape: usize, pub material: usize, pub alpha: f32, pub anchored: bool, pub solid: bool, pub bounce: f32, pub texture: u32, pub tile: f32, pub seed: u32, pub hills: f32, pub model: u32, pub clip: u32, pub speed: f32 }
+impl Default for Part3 { fn default() -> Self { Self { uid: 0, obj: 0, name: "Part".into(), pos: [0.0, 1.0, 0.0], rot: [0.0; 3], size: [2.0; 3], color: [163, 162, 165], shape: 0, material: 0, alpha: 1.0, anchored: true, solid: true, bounce: 0.1, texture: 0, tile: 4.0, seed: 1, hills: 4.0, model: 0, clip: 0, speed: 1.0 } } }
 impl Part3 {
     pub fn quat(&self) -> Quat { let r = self.rot.map(f32::to_radians); Quat::from_euler(EulerRot::YXZ, r[1], r[0], r[2]) }
     pub fn set_quat(&mut self, q: Quat) { let (y, x, z) = q.to_euler(EulerRot::YXZ); self.rot = [x, y, z].map(f32::to_degrees); }
-    pub fn draw(&self) -> Draw { Draw { mesh: (self.shape == TERRAIN).then(|| terrain(self.seed, self.hills)), texture: None, tile: self.tile, shape: self.shape.min(TERRAIN), pos: self.pos.into(), rot: self.quat(), size: self.size.into(), color: self.color, alpha: self.alpha, material: self.material } }
+    pub fn draw(&self) -> Draw { Draw { mesh: (self.shape == TERRAIN).then(|| terrain(self.seed, self.hills)), texture: None, tile: self.tile, shape: self.shape.min(MODEL), pos: self.pos.into(), rot: self.quat(), size: self.size.into(), color: self.color, alpha: self.alpha, material: self.material } }
     /// Distance along a ray to the box around the part.
     pub fn ray(&self, o: Vec3, d: Vec3) -> Option<f32> {
         let q = self.quat().inverse(); let (o, d) = (q * (o - Vec3::from(self.pos)), q * d); let h = Vec3::from(self.size) / 2.0; let (mut a, mut b) = (0.0f32, f32::MAX);
@@ -32,6 +32,7 @@ impl Cam {
 #[derive(Clone)] pub struct Scene { pub cam: Cam, pub sky: [u8; 3], pub fog: f32, pub draws: Vec<Draw>, pub lights: Vec<Light> }
 
 pub const TERRAIN: usize = 5;
+pub const MODEL: usize = 6;
 /// Hills in a unit box, as position, normal and texture coordinates per vertex. Kept so it is built once.
 pub fn terrain(seed: u32, hills: f32) -> std::sync::Arc<Vec<f32>> {
     thread_local! { static MADE: std::cell::RefCell<std::collections::HashMap<(u32, u32), std::sync::Arc<Vec<f32>>>> = Default::default(); }
@@ -62,7 +63,7 @@ pub fn mesh(shape: usize) -> Vec<f32> {
 const VS: &str = "layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 t; out vec2 tc; uniform mat4 vp, model, sunvp; uniform vec3 size; out vec3 w, nn, lp, ln; out vec4 sp; void main(){ vec4 q=model*vec4(p,1.); w=q.xyz; nn=mat3(model)*(n/(size*size)); lp=p*size; ln=n; tc=t; sp=sunvp*q; gl_Position=vp*q; }";
 const FS: &str = "in vec3 w, nn, lp, ln; in vec4 sp; out vec4 o; uniform vec4 color; uniform vec3 eye, sky; uniform float fog; uniform int mat, nl; uniform sampler2D sh, tx; uniform int textured; uniform float tile; in vec2 tc; uniform vec4 lpos[8]; uniform vec3 lcol[8];
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){ vec3 N=normalize(nn), V=normalize(eye-w), S=normalize(vec3(.5,1.,.35)); vec3 a=abs(ln); vec2 u=a.y>a.x&&a.y>a.z?lp.xz:(a.x>a.z?lp.zy:lp.xy); vec3 c=pow(color.rgb,vec3(2.2)); float gl=.25;\n if(textured>0){vec2 q=textured==2?tc*tile:u/max(tile,.01); vec4 k=texture(tx,vec2(q.x,textured==2?q.y:-q.y)); c=mix(c,pow(k.rgb,vec3(2.2)),k.a);}
+void main(){ vec3 N=normalize(nn), V=normalize(eye-w), S=normalize(vec3(.5,1.,.35)); vec3 a=abs(ln); vec2 u=a.y>a.x&&a.y>a.z?lp.xz:(a.x>a.z?lp.zy:lp.xy); vec3 c=pow(color.rgb,vec3(2.2)); float gl=.25;\n if(textured>0){vec2 q=textured==2?tc:vec2(u.x,-u.y)/max(tile,.01); vec4 k=texture(tx,q); c=mix(c,pow(k.rgb,vec3(2.2)),k.a);}
  if(mat==1){c*=.7+.4*ns(vec2(u.x*1.5+ns(u*3.),u.y*14.));gl=.1;} else if(mat==2){vec2 b=u*vec2(1.,2.);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);c=(f.x<.05||f.y<.1)?vec3(.45):c*(.75+.35*h(floor(b)));gl=.05;} else if(mat==3){c*=.6+.4*ns(u*3.)+.35*ns(u*25.);gl=0.;} else if(mat==4){c*=.8+.2*ns(vec2(u.x*2.,u.y*60.));gl=1.;} else if(mat==6){c*=mod(floor(u.x*.5)+floor(u.y*.5),2.)<1.?.65:1.;} else if(mat==7){c*=.75+.2*ns(u*2.)+.15*ns(u*40.);gl=.03;}
  float lit=1.; vec3 q=sp.xyz/sp.w*.5+.5; if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&q.z<1.){lit=0.; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++) lit+=texture(sh,q.xy+vec2(i,j)/2048.).r<q.z-.0015?0.:1.; lit/=9.;}
  float d=max(dot(N,S),0.)*lit; vec3 L=vec3(1.7,1.6,1.4)*d+mix(vec3(.18,.17,.16),pow(sky,vec3(2.2))*.7+.12,N.y*.5+.5); vec3 r=c*L+gl*d*pow(max(dot(N,normalize(S+V)),0.),40.);
@@ -81,7 +82,8 @@ impl Gpu {
     }
     /// Uploads the meshes and textures of the scene that are not on the card yet.
     unsafe fn upload(&mut self, gl: &glow::Context, s: &Scene) {
-        if self.made.len() > 128 { for (_, (_, a, b, _)) in self.made.drain() { gl.delete_vertex_array(a); gl.delete_buffer(b); } }
+        // Animated meshes are new in every frame: drop the ones nobody else holds.
+        let old: Vec<usize> = self.made.iter().filter(|(_, m)| std::sync::Arc::strong_count(&m.0) == 1).map(|(k, _)| *k).collect(); for k in old { if let Some((_, a, b, _)) = self.made.remove(&k) { gl.delete_vertex_array(a); gl.delete_buffer(b); } }
         if self.images.len() > 128 { for (_, (_, t)) in self.images.drain() { gl.delete_texture(t); } }
         for d in &s.draws {
             if let Some(m) = &d.mesh { let key = std::sync::Arc::as_ptr(m) as usize; if !self.made.contains_key(&key) { let (Ok(a), Ok(b)) = (gl.create_vertex_array(), gl.create_buffer()) else { continue }; gl.bind_vertex_array(Some(a)); gl.bind_buffer(glow::ARRAY_BUFFER, Some(b)); let bytes: Vec<u8> = m.iter().flat_map(|f| f.to_ne_bytes()).collect(); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &bytes, glow::STATIC_DRAW); for (k, n, at) in [(0, 3, 0), (1, 3, 12), (2, 2, 24)] { gl.enable_vertex_attrib_array(k); gl.vertex_attrib_pointer_f32(k, n, glow::FLOAT, false, 32, at); } self.made.insert(key, (m.clone(), a, b, m.len() as i32 / 8)); } }

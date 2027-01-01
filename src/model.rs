@@ -253,6 +253,8 @@ pub struct App {
     pub debugger: bool, pub profiler: bool, pub menu: Vec<MenuItem>, pub icon: ImgId,
     pub qualifier_names: BTreeMap<u32, String>,
     pub objects: Vec<ObjectDef>, pub frames: Vec<Frame>, pub images: BTreeMap<ImgId, Arc<Image>>, pub sounds: Vec<SoundData>, pub binaries: Vec<SoundData>,
+    /// Imported 3D models. Parts refer to them by position, counting from 1.
+    pub models: Vec<SoundData>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 pub struct MenuItem { pub text: String, pub level: u32, pub shortcut: String, pub checked: bool, pub disabled: bool }
@@ -262,7 +264,7 @@ impl Default for App {
             fit_inside: true, resize_display: true, antialias: false, vsync: true, machine_independent: false, run_minimized: false, multi_samples: true, sounds_over_frames: false, mute_unfocused: false,
             score: 0, lives: 3, players: vec![PlayerCtl::default(); 4], gvalues: vec![], gstrings: vec![], gevents: vec![],
             author: String::new(), copyright: String::new(), description: String::new(), company: String::new(), version: "1.0.0.0".into(), language: "English".into(), about: String::new(), help_file: String::new(), command_line: String::new(),
-            debugger: true, profiler: false, menu: vec![], icon: 0, qualifier_names: BTreeMap::new(), objects: vec![], frames: vec![Frame::default()], images: BTreeMap::new(), sounds: vec![], binaries: vec![] }
+            debugger: true, profiler: false, menu: vec![], icon: 0, qualifier_names: BTreeMap::new(), objects: vec![], frames: vec![Frame::default()], images: BTreeMap::new(), sounds: vec![], binaries: vec![], models: vec![] }
     }
 }
 impl App {
@@ -341,6 +343,9 @@ impl App {
         self.all_lines(&mut |ls| for_items(ls, &mut |it| for p in &it.p { if let Param::Image(i) = p { used.insert(*i); } }));
         for f in &self.frames { used.extend(f.parts.iter().map(|p| p.texture)); }
         self.images.retain(|k, _| used.contains(k));
+        // The places are kept so the numbers of the other models do not change.
+        let models: std::collections::BTreeSet<u32> = self.frames.iter().flat_map(|f| f.parts.iter().map(|p| p.model)).collect();
+        for (k, m) in self.models.iter_mut().enumerate() { if !models.contains(&(k as u32 + 1)) { m.data = Default::default(); } }
     }
     pub fn save(&self, p: &std::path::Path) -> Result<(), String> {
         let mut c = self.clone(); c.collect_garbage();
