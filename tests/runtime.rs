@@ -181,3 +181,23 @@ fn s(t: &str) -> Param { e(&format!("\"{t}\"")) }
     let d = c.object(o).unwrap(); assert_eq!((d.anims[1].name.as_str(), d.shader.as_str()), ("Walking", "gray"));
     let Line::Event(x) = &c.frames[0].events[0] else { panic!() }; assert_eq!(x.acts[0].p[1], e("Score(\"Player 1\")+Count(\"Group.Enemies\")+Count(\"Group.Malos\")+Len(\"Grupo.Armas\")"));
 }
+#[test] fn data_extensions_work_and_stay_inside_their_rules() {
+    let dir = std::env::temp_dir().join(format!("bclick-data-{}", std::process::id())); let _ = std::fs::remove_dir_all(&dir); std::fs::create_dir_all(dir.join("in/sub")).unwrap(); std::fs::write(dir.join("in/sub/a.txt"), "hello").unwrap();
+    let mut a = App::default(); a.gstrings = (0..6).map(|i| (format!("s{i}"), String::new())).collect();
+    let stack = a.new_object("stack"); let table = a.new_object("table"); let dict = a.new_object("dictionary"); let zip = a.new_object("archive"); let pdf = a.new_object("pdfdoc"); let link = a.new_object("opener"); let sch = a.new_object("scheduler");
+    for o in [stack, table, dict, zip, pdf, link, sch] { put(&mut a, o, 10.0, 10.0); }
+    let (ns, nt, nd) = (a.obj_name(stack), a.obj_name(table), a.obj_name(dict)); let gs = |i: i32, x: String| it(SYS_SPECIAL, "setgsi", vec![e(&i.to_string()), e(&x)]);
+    a.frames[0].events = vec![ev(vec![once()], vec![
+        it(stack, "p_push", vec![s("one")]), it(stack, "p_push", vec![s("two")]), it(stack, "p_pop", vec![]),
+        it(table, "p_addrow", vec![s("name,3")]), it(table, "p_setcell", vec![e("2"), e("2"), s("x,y")]), it(table, "p_save", vec![s("t.csv")]), it(table, "p_clear", vec![]), it(table, "p_load", vec![s("t.csv")]),
+        it(dict, "p_setkey", vec![s("lives"), e("3")]), it(dict, "p_save", vec![s("d.json")]), it(dict, "p_clear", vec![]), it(dict, "p_load", vec![s("d.json")]),
+        it(zip, "p_zip", vec![s("in"), s("o.zip")]), it(zip, "p_unzip", vec![s("o.zip"), s("out")]),
+        it(pdf, "p_line", vec![s("first (line)")]), it(pdf, "p_save", vec![s("r.pdf")]),
+        it(link, "p_web", vec![s("file:///etc/passwd")]), it(link, "p_web", vec![s("https://example.com/")]),
+        it(sch, "p_after", vec![s("boom"), e("100")]),
+    ]), ev(vec![once()], vec![gs(0, format!("Popped$(\"{ns}\")+StackTop$(\"{ns}\")")), gs(1, format!("Cell$(\"{nt}\",2,2)+Cell$(\"{nt}\",1,1)")), gs(2, format!("DictGet$(\"{nd}\",\"lives\")"))]), ev(vec![it(sch, "p_fired", vec![])], vec![gs(3, "\"rang\"".into())])];
+    let mut r = Rt::new(a, dir.clone(), 0, true); assert!(r.errors().is_empty(), "{:?}", r.errors()); for _ in 0..20 { r.tick(16.0, inp()); }
+    let g: Vec<String> = (0..4).map(|i| r.g.strings.get(i).cloned().unwrap_or_default()).collect(); assert_eq!(g, ["twoone", "x,yname", "3", "rang"], "{:?}", r.log);
+    assert_eq!(std::fs::read_to_string(dir.join("out/sub/a.txt")).unwrap(), "hello"); assert!(std::fs::read(dir.join("r.pdf")).unwrap().starts_with(b"%PDF-1.4"));
+    assert_eq!(r.effects, ["open https://example.com/"]); let _ = std::fs::remove_dir_all(dir);
+}

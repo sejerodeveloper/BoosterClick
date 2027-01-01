@@ -5,12 +5,12 @@ use super::{events::CItem, *};
 #[derive(Default)]
 pub(crate) struct Fx { shake: (f64, f64, f64), flash: ([u8; 3], f64, f64), tint: Option<([u8; 3], u8)> }
 
-type Zone = (f64, f64, f64, f64);
+pub(super) type Zone = (f64, f64, f64, f64);
 struct PopLayout { frame: Zone, title_h: f64, body_h: f64, buttons: Vec<Zone> }
 const WHITE: [u8; 3] = [255; 3];
 
 fn inside(z: Zone, x: f64, y: f64) -> bool { x >= z.0 && y >= z.1 && x < z.0 + z.2 && y < z.1 + z.3 }
-fn style<'a>(size: f64, color: [u8; 3], bold: bool, h: i32, v: i32) -> TextStyle<'a> { TextStyle { font: "", size, bold, italic: false, color, h, v } }
+pub(super) fn style<'a>(size: f64, color: [u8; 3], bold: bool, h: i32, v: i32) -> TextStyle<'a> { TextStyle { font: "", size, bold, italic: false, color, h, v } }
 /// "Name: text" → (name, text).
 fn split_line(s: &str) -> (&str, &str) { match s.split_once(':') { Some((n, t)) if n.chars().count() <= 32 => (n.trim(), t.trim_start()), _ => ("", s) } }
 fn parse_items(l: &[String]) -> BTreeMap<String, Val> {
@@ -25,7 +25,7 @@ impl Rt {
             "dialogue" => { e.lines = d.list("lines"); e.rate = d.num("speed"); e.on = d.flag("start") && !e.lines.is_empty(); }
             "inventory" => e.map = parse_items(&d.list("items")),
             "wallpaper" => self.wall.keep |= d.flag("keep"),
-            _ => {}
+            _ => self.init_pack(d, t),
         }
     }
 
@@ -113,12 +113,12 @@ impl Rt {
         paused
     }
 
-    fn panel(&mut self, z: Zone, fill: [u8; 3], alpha: u8, border: Option<[u8; 3]>) {
+    pub(super) fn panel(&mut self, z: Zone, fill: [u8; 3], alpha: u8, border: Option<[u8; 3]>) {
         let (x, y, w, h) = (z.0 as i32, z.1 as i32, z.2 as i32, z.3 as i32); let p = Paint::default();
         self.canvas.rect(x, y, x + w, y + h, [fill[0], fill[1], fill[2], alpha], &p);
         if let Some(c) = border { let c = [c[0], c[1], c[2], 255]; self.canvas.rect(x, y, x + w, y + 1, c, &p); self.canvas.rect(x, y + h - 1, x + w, y + h, c, &p); self.canvas.rect(x, y, x + 1, y + h, c, &p); self.canvas.rect(x + w - 1, y, x + w, y + h, c, &p); }
     }
-    fn label(&mut self, t: &str, z: Zone, s: &TextStyle) {
+    pub(super) fn label(&mut self, t: &str, z: Zone, s: &TextStyle) {
         if z.2 < 1.0 || z.3 < 1.0 || t.is_empty() { return; }
         let mut im = Image::new((z.2 as u32).clamp(1, 4096), (z.3 as u32).clamp(1, 4096));
         self.fonts.draw(&mut im, t, 0.0, 0.0, z.2, z.3, s);
@@ -141,6 +141,7 @@ impl Rt {
             }
         }
 
+        self.draw_packs();
         for i in self.live("dialogue") {
             let d = self.def(i); let size = d.num("size").clamp(8.0, 64.0); let h = d.num("h").clamp(48.0, 2000.0).min(ch as f64 - 8.0);
             let y = match d.num("position") as i32 { 1 => 8.0, 2 => (ch as f64 - h) / 2.0, _ => ch as f64 - h - 8.0 };
@@ -256,7 +257,7 @@ impl Rt {
             ("inventory", "clear") => if !self.insts[i].ext.map.is_empty() { self.insts[i].ext.map.clear(); self.fire_inst(i, "changed", Val::I(0)); },
             ("inventory", "save") => { let f = self.st(p, 0); let r = if f.trim().is_empty() { Err("Missing file name".into()) } else { let m: BTreeMap<&String, i32> = self.insts[i].ext.map.iter().map(|(k, v)| (k, v.i())).collect(); serde_json::to_vec_pretty(&m).map_err(|e| e.to_string()).and_then(|b| std::fs::write(self.path(&f), b).map_err(|e| e.to_string())) }; self.fail(i, r); }
             ("inventory", "load") => { let f = self.st(p, 0); match std::fs::read(self.path(&f)).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice::<BTreeMap<String, i32>>(&b).map_err(|e| e.to_string())) { Ok(m) => { self.insts[i].ext.map = m.into_iter().filter(|x| x.1 > 0).map(|(k, v)| (k, Val::I(v))).collect(); self.fire_inst(i, "changed", Val::I(0)); } Err(e) => self.fail(i, Err(e)) } }
-            _ => return self.act3(i, a),
+            _ => return self.act_pack(i, kid, a) || self.act3(i, a),
         }
         true
     }
@@ -268,7 +269,7 @@ impl Rt {
             ("dialogue", "cmpline") => { let v = Val::I(self.insts[i].ext.sel + 1); self.cmp(p, 0, &v) }
             ("inventory", "has") => { let (n, q) = (self.st(p, 0), self.int(p, 1)); self.insts[i].ext.map.get(&n).map_or(0, |v| v.i()) >= q }
             ("inventory", "empty") => self.insts[i].ext.map.is_empty(),
-            _ => return self.test3(i, c),
+            _ => return self.test_pack(i, c).or_else(|| self.test3(i, c)),
         })
     }
 
@@ -282,7 +283,7 @@ impl Rt {
             ("wallpaper", "WallpaperFile$") => Val::S(self.wall.current()), ("wallpaper", "WallError$") => Val::S(e.err.clone()),
             ("dialogue", "DialogLine") => Val::I(e.sel + 1), ("dialogue", "DialogCount") => Val::I(e.lines.len() as i32), ("dialogue", "DialogName$") => Val::S(split_line(line()).0.into()), ("dialogue", "DialogText$") => Val::S(split_line(line()).1.into()),
             ("inventory", "ItemQty") => Val::I(e.map.get(&s(0)).map_or(0, |v| v.i())), ("inventory", "ItemCount") => Val::I(e.map.len() as i32), ("inventory", "ItemName$") => Val::S(a.first().map(|v| v.i()).filter(|k| *k > 0).and_then(|k| e.map.keys().nth(k as usize - 1)).cloned().unwrap_or_default()),
-            _ => return None,
+            _ => return self.expr_pack(i, n, a),
         })
     }
 }

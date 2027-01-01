@@ -1156,3 +1156,330 @@ P jump|Jump speed (m/s)|num|9
 P first|First person|bool|0
 @light3|3D Light|3D|vis,life,val,d3,hiddenext,three|Lamp that lights what is around it
 P range|Range (m)|num|12
+@healthbar|Health Bar|Games|life,hiddenext|Life points with a bar on screen; damage, healing and death
+P max|Maximum|num|100
+P start|Starting value|num|100
+P w|Bar width|num|120
+P h|Bar height|num|14
+P color|Bar color|color|220,60,60
+P back|Background|color|60,30,30
+P show|Draw the bar at the object position|bool|1
+T p_dead|Health|{o} reaches zero|
+T p_damaged|Health|{o} loses health|
+C p_alive|Health|{o} is above zero|
+C p_hp|Health|Health of {o} {0}|c
+A p_damage|Health|Damage by {0}|e
+A p_heal|Health|Heal by {0}|e
+A p_set|Health|Set health to {0}|e
+A p_setmax|Health|Set maximum health to {0}|e
+E HP||Current health
+E HPMax||Maximum health
+E HPPercent||Health from 0 to 100
+@experience|Experience|Games|life,hiddenext|Experience points and levels that get harder
+P base|XP for level 2|num|100
+P growth|Extra XP per level (%)|num|20
+T p_levelup|Level|{o} goes up a level|
+C p_level|Level|Level of {o} {0}|c
+A p_gain|Level|Gain {0} XP|e
+A p_setlevel|Level|Set level to {0}|e
+A p_reset|Level|Reset|
+E Level||Current level
+E XP||XP inside this level
+E XPNext||XP needed for the next level
+@cooldown|Cooldown|Games|life,hiddenext|Waiting time between uses of a power or weapon
+P ms|Duration (ms)|num|1000
+T p_used|Cooldown|{o} is used|
+T p_ready|Cooldown|{o} is ready again|
+C p_isready|Cooldown|{o} is ready|
+A p_use|Cooldown|Use, if ready|
+A p_reset|Cooldown|Make ready now|
+A p_setms|Cooldown|Set duration to {0} ms|e
+E CooldownLeft||Milliseconds left
+E CooldownPercent||Recharge from 0 to 100
+@combometer|Combo Counter|Games|life,hiddenext|Chain of hits that breaks if you wait too long
+P ms|Time between hits (ms)|num|1500
+T p_broken|Combo|The combo of {o} breaks|
+C p_count|Combo|Combo of {o} {0}|c
+A p_hit|Combo|Add a hit|
+A p_break|Combo|Break the combo|
+E Combo||Current combo
+E BestCombo||Best combo
+@quests|Quest Log|Games|life,hiddenext|Tasks to complete, with a list on screen
+P quests|Quests|list|
+P show|Show the list at the object position|bool|1
+T p_completed|Quests|A quest of {o} is completed|
+T p_alldone|Quests|Every quest of {o} is completed|
+C p_done|Quests|Quest {0} of {o} is completed|s
+C p_active|Quests|Quest {0} of {o} is pending|s
+A p_add|Quests|Add quest {0}|s
+A p_complete|Quests|Complete quest {0}|s
+A p_fail|Quests|Fail quest {0}|s
+A p_clear|Quests|Remove all quests|
+A p_show|Quests|Show the list|
+A p_hide|Quests|Hide the list|
+E QuestCount||Number of quests
+E QuestDone||Completed quests
+E QuestName$|n|Name of quest n (from 1)
+@achievements|Achievements|Games|life,hiddenext|Unlockable achievements with a notice, saved to a file
+P file|Save file (empty = do not save)|text|
+T p_unlocked|Achievements|An achievement of {o} is unlocked|
+C p_has|Achievements|{o} has achievement {0}|s
+A p_unlock|Achievements|Unlock {0}|s
+A p_reset|Achievements|Forget all achievements|
+E AchievementCount||Unlocked achievements
+E AchievementName$|n|Name of achievement n (from 1)
+@daynight|Day and Night|Games|life,hiddenext|Game clock with dawn, dusk and a night tint
+P length|Seconds per day|num|120
+P start|Starting hour|num|8
+P tint|Darken the screen at night|bool|1
+T p_dawn|Time of day|Dawn in {o}|
+T p_dusk|Time of day|Dusk in {o}|
+C p_isday|Time of day|It is day in {o}|
+A p_sethour|Time of day|Set hour to {0}|e
+A p_pause|Time of day|Stop the clock|
+A p_resume|Time of day|Resume the clock|
+E Hour||Hour (0-23)
+E Minute||Minute
+E ClockText$||Time as hh:mm
+@weather|Weather|Graphics|life,hiddenext|Rain, snow, falling leaves or twinkling stars
+P kind|Kind|choice[Rain;Snow;Leaves;Stars]|0
+P amount|Particles|num|200
+P wind|Wind (pixels/s)|num|40
+P start|Start active|bool|1
+C p_running|Weather|{o} is active|
+A p_start|Weather|Start|
+A p_stop|Weather|Stop|
+A p_setamount|Weather|Set particles to {0}|e
+A p_setwind|Weather|Set wind to {0}|e
+A p_setkind|Weather|Change to {0}|ch[Rain;Snow;Leaves;Stars]
+@dice|Dice|Games|life,hiddenext|Rolls dice with any number of sides
+T p_rolled|Dice|{o} is rolled|
+C p_total|Dice|Total of {o} {0}|c
+A p_roll|Dice|Roll {0} dice of {1} sides|e,e
+E DiceTotal||Sum of the last roll
+E DiceValue|n|Value of die n (from 1)
+@turns|Turn Manager|Games|life,hiddenext|Who plays now, and the round number
+P players|Players|list|Player 1;Player 2
+T p_turn|Turns|The turn of {o} changes|
+C p_isturn|Turns|It is the turn of {0}|s
+A p_next|Turns|Next turn|
+A p_setturn|Turns|Give the turn to {0}|s
+A p_addplayer|Turns|Add player {0}|s
+A p_removeplayer|Turns|Remove player {0}|s
+E TurnName$||Who plays now
+E TurnNumber||Position of who plays (from 1)
+E RoundNumber||Round
+@loot|Loot Table|Games|life,hiddenext|Random prizes with different chances
+P items|Items (name=weight)|list|Coin=70;Gem=25;Crown=5
+T p_rolled|Loot|{o} gives a prize|
+C p_got|Loot|The prize of {o} is {0}|s
+A p_roll|Loot|Draw a prize|
+A p_additem|Loot|Add {0} with weight {1}|s,e
+A p_clear|Loot|Remove all items|
+E LootResult$||Last prize
+@spawner|Spawner|Games|pos,life,hiddenext|Creates an object again and again where it stands
+P ms|Time between objects (ms)|num|1000
+P spread|Random spread (pixels)|num|0
+T p_spawned|Spawner|{o} creates an object|
+C p_running|Spawner|{o} is creating|
+A p_start|Spawner|Start creating {0}|o
+A p_stop|Spawner|Stop|
+A p_setms|Spawner|Set the time between objects to {0} ms|e
+E Spawned||Objects created
+@checkpoint|Checkpoint|Games|life,hiddenext|Remembers where objects are and puts them back
+A p_save|Checkpoint|Remember the position of {0}|o
+A p_restore|Checkpoint|Return {0} to the remembered position|o
+@camera|Camera Director|Graphics|life,hiddenext|Smoothly follows an object in frames larger than the window
+P smooth|Smoothness (0 = instant)|num|85
+A p_follow|Camera|Follow {0}|o
+A p_stop|Camera|Stop following|
+A p_setsmooth|Camera|Set smoothness to {0}|e
+@stack|Stack|Data|life,hiddenext|Last in, first out list: undo, menus and turns
+C p_empty|Stack|{o} is empty|
+A p_push|Stack|Push {0}|s
+A p_pop|Stack|Pop the top item|
+A p_clear|Stack|Clear|
+E StackTop$||Item on top
+E Popped$||Last item taken out
+E StackSize||Number of items
+@queue|Queue|Data|life,hiddenext|First in, first out list: waiting lines and message order
+C p_empty|Queue|{o} is empty|
+A p_push|Queue|Add {0} at the end|s
+A p_pop|Queue|Take the first item|
+A p_clear|Queue|Clear|
+E QueueFront$||First item
+E Popped$||Last item taken out
+E QueueSize||Number of items
+@set|Set|Data|life,hiddenext|Collection without repeated items
+C p_has|Set|{o} contains {0}|s
+A p_add|Set|Add {0}|s
+A p_remove|Set|Remove {0}|s
+A p_clear|Set|Clear|
+E SetSize||Number of items
+E SetItem$|n|Item n (from 1)
+@dictionary|Dictionary|Data|life,hiddenext|Names with values, saved as JSON
+C p_haskey|Dictionary|{o} has the key {0}|s
+A p_setkey|Dictionary|Set {0} to {1}|s,e
+A p_delkey|Dictionary|Delete the key {0}|s
+A p_clear|Dictionary|Clear|
+A p_save|File|Save to {0}|s
+A p_load|File|Load from {0}|s
+E DictGet$|key$|Value as text
+E DictValue|key$|Value as a number
+E DictCount||Number of keys
+E DictKey$|n|Key n (from 1)
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@statemachine|State Machine|Games|life,hiddenext|One state at a time: idle, chase, attack...
+P first|Starting state|text|idle
+T p_entered|State|The state of {o} changes|
+C p_is|State|{o} is in state {0}|s
+A p_goto|State|Go to state {0}|s
+E State$||Current state
+E PreviousState$||Previous state
+E StateTime||Milliseconds in this state
+@table|CSV Table|Data|life,hiddenext|Rows and columns, read and written as CSV for spreadsheets
+A p_load|File|Load from {0}|s
+A p_save|File|Save to {0}|s
+A p_setcell|Table|Set column {0}, row {1} to {2}|e,e,s
+A p_addrow|Table|Add the row {0} (comma separated)|s
+A p_delrow|Table|Delete row {0}|e
+A p_clear|Table|Clear|
+E Cell$|column,row|Cell text (from 1)
+E RowCount||Number of rows
+E ColumnCount||Number of columns
+E FindRow|column,text$|Row holding the text, or 0
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@jsondoc|JSON Document|Data|life,hiddenext|Reads JSON from a file or a web answer
+A p_parse|JSON|Read the text {0}|s
+A p_load|File|Load from {0}|s
+E Json$|path$|Value at a path such as items.0.name
+E JsonCount|path$|Number of elements at a path
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@stats|Statistics|Data|life,hiddenext|Average, median and spread of the numbers you give it
+A p_sample|Statistics|Add the value {0}|e
+A p_clear|Statistics|Clear|
+E Samples||Number of values
+E SampleSum||Sum
+E Mean||Average
+E MiddleValue||Median
+E Lowest||Smallest
+E Highest||Largest
+E StdDev||Standard deviation
+@translator|Translator|Interface|life,hiddenext|Texts in several languages
+P lang|Language|text|en
+P texts|Texts (lang.key=text)|list|en.hello=Hello;es.hello=Hola
+A p_setlang|Language|Change language to {0}|s
+A p_load|File|Load texts from {0}|s
+E Tr$|key$|Text in the current language
+E Language$||Current language
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@stopwatch|Stopwatch|Games|life,hiddenext|Counts time and keeps lap times
+P start|Running at start|bool|0
+C p_running|Time|{o} is running|
+A p_start|Time|Start|
+A p_stop|Time|Stop|
+A p_reset|Time|Reset|
+A p_lap|Time|Record a lap|
+E StopwatchMs||Milliseconds counted
+E LapCount||Number of laps
+E LapMs|n|Time of lap n (from 1)
+@scheduler|Scheduler|Games|life,hiddenext|Does something later, once or repeatedly, by name
+T p_fired|Schedule|An appointment of {o} is due|
+C p_is|Schedule|The appointment due is {0}|s
+C p_pending|Schedule|{0} is scheduled|s
+A p_after|Schedule|Schedule {0} after {1} ms|s,e
+A p_every|Schedule|Schedule {0} every {1} ms|s,e
+A p_cancel|Schedule|Cancel {0}|s
+A p_cancelall|Schedule|Cancel everything|
+E FiredName$||Name that is due
+@tween|Tween|Graphics|life,hiddenext|Values that move smoothly from one number to another
+T p_done|Tween|A transition of {o} ends|
+C p_is|Tween|The transition that ended is {0}|s
+A p_tween|Tween|Move {0} from {1} to {2} in {3} ms, curve {4}|s,e,e,e,ch[Linear;Ease in;Ease out;Smooth;Elastic;Bounce]
+A p_cancel|Tween|Remove {0}|s
+E TweenValue|name$|Current value
+E DoneTween$||Name of the transition that ended
+@clipboard|Clipboard|System|life,hiddenext|Copy and paste text with other programs
+A p_copy|Clipboard|Copy {0}|s
+A p_paste|Clipboard|Read the clipboard|
+E ClipText$||Text read or copied
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@sysinfo|System Information|System|life,hiddenext|Operating system, user and processor
+E OSName$||windows, linux or macos
+E Arch$||Processor type
+E UserName$||Name of the user
+E CPUCount||Processor threads
+E HomePath$||Personal folder
+@opener|Link Opener|System|life,hiddenext|Opens web pages, emails and documents
+A p_web|Open|Open the address {0}|s
+A p_mail|Open|Write an email to {0}, subject {1}, message {2}|s,s,s
+A p_file|Open|Open the document {0}|s
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@notifier|System Notification|System|life,hiddenext|Real notification of the operating system
+A p_notify|Notification|Notify with title {0} and message {1}|s,s
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@speech|Speech|System|life,hiddenext|Reads text aloud with the voice of the system
+A p_say|Speech|Say {0}|s
+A p_hush|Speech|Stop talking|
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@windowctl|Window Control|System|life,hiddenext|Title, size, position and state of the game window
+A p_title|Window|Set title to {0}|s
+A p_size|Window|Set size to {0} x {1}|e,e
+A p_pos|Window|Move to ({0}, {1}) on the screen|e,e
+A p_full|Window|Full screen|
+A p_windowed|Window|Leave full screen|
+A p_top|Window|Keep above other windows|
+A p_notop|Window|Stop keeping above|
+A p_min|Window|Minimize|
+A p_max|Window|Maximize|
+A p_restore|Window|Restore|
+@folder|Folder|Files|life,hiddenext|Lists and creates folders
+C p_exists|Folder|The folder {0} exists|s
+A p_list|Folder|List the files of {0} with extension {1}|s,s
+A p_make|Folder|Create the folder {0}|s
+E FoundCount||Files found
+E FoundName$|n|Name of file n (from 1)
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@archive|ZIP Archive|Files|life,hiddenext|Compresses and extracts ZIP files
+A p_zip|ZIP|Compress {0} into {1}|s,s
+A p_unzip|ZIP|Extract {0} into the folder {1}|s,s
+E ZipCount||Files processed
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@pdfdoc|PDF Writer|Files|life,hiddenext|Creates a PDF with a title and lines of text
+P title|Title|text|Report
+A p_title|PDF|Set title to {0}|s
+A p_line|PDF|Add the line {0}|s
+A p_clear|PDF|Clear|
+A p_save|File|Save to {0}|s
+E LineTotal||Number of lines
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@printer|Printer|System|life,hiddenext|Prints text on the default printer
+A p_line|Print|Add the line {0}|s
+A p_clear|Print|Clear|
+A p_print|Print|Print the lines|
+E LineTotal||Number of lines
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error

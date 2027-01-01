@@ -19,6 +19,9 @@
 - **Animation editor** and configurable movements.
 - **Custom runtime** with sound, gamepads, networking and a live debugger.
 - **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
+- **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
+- **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
+- **System extensions**: clipboard, system information, links, notifications, speech, window control, folders, ZIP, PDF writer and printing. Speech and notifications use the tools of the operating system (on Linux, `espeak` and `notify-send`).
 - **Update notices**: the installed app tells you when a new release is out.
 - **3D frames** (first version): parts, materials, lights, shadows, physics and a playable character, programmed with the same event sheet.
 - **Export to Windows, Linux and macOS** from *Run > Export game…*.
