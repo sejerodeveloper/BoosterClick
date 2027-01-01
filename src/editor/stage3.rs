@@ -7,6 +7,8 @@ pub struct Stage3 { pub hud: bool, at: Vec3, yaw: f32, pitch: f32, dist: f32, se
 impl Default for Stage3 { fn default() -> Self { Self { hud: false, at: Vec3::ZERO, yaw: 0.6, pitch: 0.5, dist: 28.0, sel: None, tool: Tool::Move, snap: 0.5, drag: None } } }
 const AXES: [(Vec3, Color32); 3] = [(Vec3::X, Color32::from_rgb(230, 60, 60)), (Vec3::Y, Color32::from_rgb(70, 200, 70)), (Vec3::Z, Color32::from_rgb(70, 120, 255))];
 impl Editor {
+    /// Aims the 3D view for the documentation screenshots.
+    pub(crate) fn stage3_view(&mut self, select: Option<ObjId>) { let sel = self.fr().parts.iter().find(|p| Some(p.obj) == select).map(|p| p.uid); self.s3 = Stage3 { sel, at: Vec3::new(0.0, 2.0, 0.0), yaw: 0.35, pitch: 0.38, dist: 25.0, ..Default::default() }; if let Some(o) = select { self.target = Target::Object(o); } }
     pub(crate) fn delete3(&mut self) { if let Some(u) = self.s3.sel.take() { self.fr().parts.retain(|p| p.uid != u); } }
     fn next3(&mut self) -> u32 { self.fr().parts.iter().map(|p| p.uid + 1).max().unwrap_or(1) }
     pub(crate) fn duplicate3(&mut self) { let u = self.next3(); let s = self.s3.sel; if let Some(mut p) = self.fr().parts.iter().find(|p| Some(p.uid) == s).cloned() { p.uid = u; p.pos[0] += p.size[0]; self.fr().parts.push(p); self.s3.sel = Some(u); } }

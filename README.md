@@ -41,6 +41,14 @@
 | ![Animation](docs/img/animacion.png) | ![Storyboard](docs/img/guion.png) |
 | **Expressions** | **Extensions** |
 | ![Expressions](docs/img/expresion.png) | ![Extensions](docs/img/extensiones.png) |
+| **Event list** | **New object** |
+| ![Event list](docs/img/lista.png) | ![New object](docs/img/nuevo_objeto.png) |
+| **Layers and application data** | **Export** |
+| ![Layers and application data](docs/img/datos.png) | ![Export](docs/img/exportar.png) |
+| **3D editor** | **3D game running** |
+| ![3D editor](docs/img/escena3d.png) | ![3D game](docs/img/juego3d.png) |
+| **Interface objects** | **Real pop-up window** |
+| ![Interface objects](docs/img/interfaz.png) | ![Pop-up window](docs/img/popup.png) |
 
 ## Download (Windows)
 

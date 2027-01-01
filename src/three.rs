@@ -110,11 +110,35 @@ thread_local! { static GPU: std::cell::RefCell<Option<Result<Gpu, String>>> = co
 /// Paints a scene in a rectangle of the interface.
 pub fn paint(ui: &eframe::egui::Ui, rect: eframe::egui::Rect, scene: Scene) {
     let f = eframe::egui_glow::CallbackFn::new(move |info, p| GPU.with(|g| unsafe { let gl = p.gl(); let mut g = g.borrow_mut(); match g.get_or_insert_with(|| { let r = Gpu::new(gl); if let Err(e) = &r { eprintln!("3D graphics: {e}"); } r }) { Ok(g) => { g.upload(gl, &scene); g.draw(gl, &scene, &info, p.intermediate_fbo()) } Err(_) => { gl.clear_color(0.5, 0.0, 0.2, 1.0); gl.clear(glow::COLOR_BUFFER_BIT); } } }));
-    ui.painter().add(eframe::egui::PaintCallback { rect, callback: std::sync::Arc::new(f) });
+    // Clipped to the view: clearing it must not paint over the panels around.
+    ui.painter().with_clip_rect(rect.intersect(ui.clip_rect())).add(eframe::egui::PaintCallback { rect, callback: std::sync::Arc::new(f) });
 }
-/// Blocky person seen from its feet; `walk` is the phase of the steps and `swing` how much limbs move.
+/// The 3D character: Booster, a small round robot with a visor and a rocket pack. It faces -Z and fills the
+/// box of its part; `walk` is the phase of the steps and `swing` how much the limbs move. Its body takes the
+/// colour of the part.
 pub fn person(p: &Part3, walk: f32, swing: f32) -> Vec<Draw> {
-    let (q, s) = (p.quat(), Vec3::from(p.size)); let skin = [245, 205, 48]; let legs = [40, 110, 70];
-    let limb = |at: Vec3, size: Vec3, a: f32, color| { let r = q * Quat::from_rotation_x(a); Draw { shape: 0, pos: Vec3::from(p.pos) + q * (at * s) + r * Vec3::new(0.0, -size.y * s.y / 2.0, 0.0), rot: r, size: size * s, color, alpha: p.alpha, material: 0, mesh: None, texture: None, tile: 4.0 } }; let a = walk.sin() * swing;
-    vec![limb(Vec3::new(0.0, 0.5, 0.0), Vec3::new(0.5, 0.2, 0.5), 0.0, skin), limb(Vec3::new(0.0, 0.3, 0.0), Vec3::new(0.9, 0.4, 0.45), 0.0, p.color), limb(Vec3::new(-0.66, 0.3, 0.0), Vec3::new(0.38, 0.4, 0.4), a, skin), limb(Vec3::new(0.66, 0.3, 0.0), Vec3::new(0.38, 0.4, 0.4), -a, skin), limb(Vec3::new(-0.23, -0.1, 0.0), Vec3::new(0.42, 0.4, 0.42), -a, legs), limb(Vec3::new(0.23, -0.1, 0.0), Vec3::new(0.42, 0.4, 0.42), a, legs)]
+    let (q, s) = (p.quat(), Vec3::from(p.size));
+    let (white, dark, metal, glow, orange) = ([232, 236, 242], [25, 32, 48], [140, 148, 165], [90, 240, 255], [255, 140, 40]);
+    let draw = |shape, at: Vec3, rot: Quat, size: Vec3, color, material| Draw { shape, pos: Vec3::from(p.pos) + q * (at * s), rot, size: size * s, color, alpha: p.alpha, material, mesh: None, texture: None, tile: 4.0 };
+    let still = |shape, x: f32, y: f32, z: f32, size: [f32; 3], color, material| draw(shape, Vec3::new(x, y, z), q, size.into(), color, material);
+    let (ball, tube, cone) = (1, 2, 4);
+    let mut o = vec![
+        // Body, head, visor and eyes.
+        still(tube, 0.0, -0.02, 0.0, [0.58, 0.2, 0.48], p.color, 0), still(ball, 0.0, 0.08, 0.0, [0.58, 0.11, 0.48], p.color, 0), still(ball, 0.0, -0.12, 0.0, [0.58, 0.11, 0.48], p.color, 0),
+        still(ball, 0.0, 0.01, -0.22, [0.2, 0.08, 0.1], white, 0), still(ball, 0.0, 0.29, 0.0, [0.76, 0.31, 0.68], white, 0), still(ball, 0.0, 0.295, -0.2, [0.58, 0.17, 0.34], dark, 0),
+        still(ball, -0.12, 0.3, -0.37, [0.11, 0.08, 0.07], glow, 5), still(ball, 0.12, 0.3, -0.37, [0.11, 0.08, 0.07], glow, 5),
+        still(tube, 0.0, 0.455, 0.0, [0.05, 0.06, 0.05], metal, 0), still(ball, 0.0, 0.5, 0.0, [0.14, 0.07, 0.14], orange, 5),
+        // Rocket pack.
+        still(tube, -0.14, -0.01, 0.31, [0.2, 0.2, 0.2], metal, 0), still(tube, 0.14, -0.01, 0.31, [0.2, 0.2, 0.2], metal, 0), still(ball, -0.14, 0.09, 0.31, [0.2, 0.08, 0.2], orange, 0), still(ball, 0.14, 0.09, 0.31, [0.2, 0.08, 0.2], orange, 0),
+        still(cone, -0.14, -0.14, 0.31, [0.17, 0.07, 0.17], dark, 0), still(cone, 0.14, -0.14, 0.31, [0.17, 0.07, 0.17], dark, 0),
+    ];
+    // Arms and legs swing from the shoulders and hips; `hang` places something below one of those joints.
+    let a = walk.sin() * swing;
+    let mut hang = |shape, joint: Vec3, angle: f32, down: f32, forward: f32, size: [f32; 3], color| { let r = q * Quat::from_rotation_x(angle); let mut d = draw(shape, joint, r, size.into(), color, 0); d.pos += r * (Vec3::new(0.0, -down, -forward) * s); o.push(d); };
+    for side in [-1.0f32, 1.0] {
+        let (arm, leg) = (Vec3::new(side * 0.4, 0.08, 0.0), Vec3::new(side * 0.17, -0.15, 0.0));
+        hang(ball, arm, -side * a, 0.0, 0.0, [0.2, 0.09, 0.2], metal); hang(tube, arm, -side * a, 0.1, 0.0, [0.12, 0.18, 0.12], metal); hang(ball, arm, -side * a, 0.21, 0.0, [0.24, 0.11, 0.24], white);
+        hang(tube, leg, side * a, 0.11, 0.0, [0.15, 0.22, 0.15], metal); hang(ball, leg, side * a, 0.27, 0.05, [0.3, 0.13, 0.42], orange); hang(tube, leg, side * a, 0.315, 0.05, [0.31, 0.04, 0.43], dark);
+    }
+    o
 }

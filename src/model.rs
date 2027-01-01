@@ -271,8 +271,8 @@ impl App {
     /// Adds a frame with a floor and a character ready to play.
     pub fn add_frame3(&mut self) {
         let get = |a: &mut Self, k: &str| match a.objects.iter().find(|o| o.kind == k) { Some(o) => o.id, None => a.new_object(k) };
-        let (floor, hero) = (self.new_object("part3"), get(self, "player3")); let n = self.unique_name("Baseplate"); self.rename_object(floor, &n);
-        let p = crate::three::Part3::default(); let parts = vec![crate::three::Part3 { uid: 1, obj: floor, name: n, pos: [0.0, -0.5, 0.0], size: [80.0, 1.0, 80.0], color: [98, 142, 82], material: 3, ..p.clone() }, crate::three::Part3 { uid: 2, obj: hero, name: "Character".into(), pos: [0.0, 1.0, 8.0], size: [1.0, 2.0, 1.0], color: [40, 110, 200], ..p }];
+        let (floor, hero) = (self.new_object("part3"), get(self, "player3")); let n = self.unique_name("Ground"); self.rename_object(floor, &n);
+        let p = crate::three::Part3::default(); let parts = vec![crate::three::Part3 { uid: 1, obj: floor, name: n, pos: [0.0, -0.5, 0.0], size: [80.0, 1.0, 80.0], color: [98, 142, 82], material: 3, ..p.clone() }, crate::three::Part3 { uid: 2, obj: hero, name: "Booster".into(), pos: [0.0, 1.0, 8.0], size: [1.0, 2.0, 1.0], color: [40, 110, 200], ..p }];
         self.frames.push(Frame { name: format!("3D Frame {}", self.frames.len() + 1), w: self.w, h: self.h, three: true, back: [140, 190, 235], parts, ..Default::default() });
     }
     pub fn object(&self, id: ObjId) -> Option<&ObjectDef> { self.objects.iter().find(|o| o.id == id) }

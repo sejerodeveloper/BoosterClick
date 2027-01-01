@@ -34,3 +34,36 @@ pub fn demo() -> App {
     a.frames.push(Frame { name: "Dawn".into(), back: [70, 60, 96], fade_in: Transition { kind: "fade".into(), ms: 600, color: [16, 22, 44] }, ..Default::default() }); put(&mut a, 1, msg, 20.0, 150.0);
     a.frames[1].events = vec![ev(vec![it(SYS_STORY, "start", vec![])], vec![it(msg, "settext", vec![e("\"You gathered \"+Str$(Score(\"Player 1\"))+\" points of light\"+NewLine$()+\"Press Space to play again\"")])]), ev(vec![it(SYS_INPUT, "keydown", vec![Param::Key("Space".into())])], vec![it(SYS_STORY, "restartapp", vec![])])]; a
 }
+
+/// Adds a 3D frame that shows off terrain, textures, ropes, particles, lights and imported models.
+pub fn space3(a: &mut App) {
+    use crate::three::{Part3, MODEL, TERRAIN};
+    a.add_frame3();
+    let named = |a: &mut App, kind: &str, name: &str| { let o = a.new_object(kind); let n = a.unique_name(name); a.rename_object(o, &n); (o, n) };
+    let (hook, ball, sparks, crates, tree, trunk, gem, lamp) = (named(a, "part3", "Hook"), named(a, "part3", "Wrecking ball"), named(a, "particles3", "Sparks"), named(a, "part3", "Crate"), named(a, "part3", "Tree top"), named(a, "part3", "Trunk"), named(a, "part3", "Gem"), named(a, "light3", "Lamp"));
+    let mut picture = Image::filled(32, 32, [172, 112, 62, 255]);
+    for y in 0..32usize { for x in 0..32usize { if x < 3 || y < 3 || x > 28 || y > 28 || x.abs_diff(y) < 3 { let k = (y * 32 + x) * 4; picture.px[k..k + 4].copy_from_slice(&[116, 70, 38, 255]); } } }
+    let wood = a.add_image(picture);
+    let crystal = "v -1 0 0\nv 0 0 1\nv 1 0 0\nv 0 0 -1\nv 0 1.6 0\nv 0 -1.6 0\nf 1 2 5\nf 2 3 5\nf 3 4 5\nf 4 1 5\nf 2 1 6\nf 3 2 6\nf 4 3 6\nf 1 4 6\n";
+    a.models.push(SoundData { name: "Crystal".into(), data: std::sync::Arc::new(crystal.as_bytes().to_vec()) });
+    let model = a.models.len() as u32;
+    let f = a.frames.last_mut().unwrap();
+    let base = Part3::default();
+    // The terrain takes the place of the flat floor.
+    f.parts[0] = Part3 { shape: TERRAIN, size: [90.0, 5.0, 90.0], pos: [0.0, -2.6, 0.0], seed: 7, ..f.parts[0].clone() };
+    f.parts[1].pos = [0.0, 1.6, 7.0];
+    let mut uid = 2;
+    let mut put = |(obj, name): &(ObjId, String), p: Part3| { uid += 1; f.parts.push(Part3 { uid, obj: *obj, name: name.clone(), ..p }); };
+    put(&hook, Part3 { pos: [-6.0, 9.0, 0.0], size: [1.0; 3], color: [60, 60, 70], ..base.clone() });
+    put(&ball, Part3 { pos: [-2.5, 9.0, 0.0], size: [1.8; 3], shape: 1, anchored: false, color: [200, 50, 60], ..base.clone() });
+    put(&sparks, Part3 { pos: [6.0, 1.0, -2.0], size: [0.6; 3], shape: 1, material: 5, color: [255, 160, 50], ..base.clone() });
+    for (x, y, z) in [(2.5, 1.0, 0.0), (4.6, 1.0, 0.4), (3.5, 3.0, 0.2)] { put(&crates, Part3 { pos: [x, y, z], size: [2.0; 3], texture: wood, tile: 2.0, ..base.clone() }); }
+    for (x, z) in [(-11.0, -8.0), (-7.0, -12.0), (9.0, -10.0), (13.0, -3.0), (-13.0, 2.0)] {
+        put(&trunk, Part3 { pos: [x, 1.5, z], size: [0.8, 4.0, 0.8], shape: 2, color: [110, 78, 50], ..base.clone() });
+        put(&tree, Part3 { pos: [x, 4.8, z], size: [3.6, 4.2, 3.6], shape: 4, color: [52, 120, 70], ..base.clone() });
+    }
+    put(&gem, Part3 { pos: [0.0, 3.4, -4.0], size: [1.6, 2.6, 1.6], shape: MODEL, model, color: [70, 220, 235], material: 5, ..base.clone() });
+    put(&lamp, Part3 { pos: [6.0, 3.0, -2.0], size: [0.4; 3], shape: 1, color: [255, 170, 80], ..base });
+    let (swing, orb) = (ball.0, hook.0);
+    f.events.push(ev(vec![it(SYS_SPECIAL, "once", vec![])], vec![it(swing, "jrope3", vec![Param::Obj(orb), e("5")])]));
+}
