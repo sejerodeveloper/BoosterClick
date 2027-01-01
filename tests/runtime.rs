@@ -232,3 +232,29 @@ fn s(t: &str) -> Param { e(&format!("\"{t}\"")) }
     let r = run(a, 300); let at = |o| { let t = r.insts.iter().find(|t| t.alive && t.obj == o).unwrap(); (t.x, t.y) }; let (h, b, m) = (at(hook), at(ball), at(moon));
     let rope = (b.0 - h.0).hypot(b.1 - h.1); assert!((rope - 80.0).abs() < 3.0, "{rope}"); assert!(((m.0 - h.0).hypot(m.1 - h.1) - 60.0).abs() < 1e-6, "{m:?}");
 }
+#[test] fn database_lua_midi_pdf_and_controls() {
+    let dir = std::env::temp_dir().join(format!("bclick-serv-{}", std::process::id())); std::fs::create_dir_all(&dir).unwrap();
+    // One track: a C for half a second.
+    std::fs::write(dir.join("a.mid"), [b"MThd\0\0\0\x06\0\0\0\x01\x01\xe0MTrk\0\0\0\x0d".as_slice(), &[0, 0x90, 60, 100, 0x83, 0x60, 0x80, 60, 0, 0, 0xff, 0x2f, 0]].concat()).unwrap();
+    assert!(boosterclick::runtime::services::midi_to_wav(&std::fs::read(dir.join("a.mid")).unwrap()).unwrap().len() > 22050);
+    let mut a = App::default(); a.gstrings = (0..6).map(|i| (format!("s{i}"), String::new())).collect();
+    let (db, lua, pdf, tabs, cal, grid) = (a.new_object("sqlite"), a.new_object("lua"), a.new_object("pdfdoc"), a.new_object("tabs"), a.new_object("calendar"), a.new_object("datagrid"));
+    for o in [db, lua, pdf] { put(&mut a, o, 0.0, 0.0); } put(&mut a, tabs, 10.0, 10.0); put(&mut a, cal, 10.0, 60.0); put(&mut a, grid, 250.0, 60.0);
+    let (nd, nl, np, ng) = (a.obj_name(db), a.obj_name(lua), a.obj_name(pdf), a.obj_name(grid)); let gs = |i: i32, x: String| it(SYS_SPECIAL, "setgsi", vec![e(&i.to_string()), e(&x)]);
+    a.frames[0].events = vec![ev(vec![once()], vec![
+        it(db, "p_open", vec![s(":memory:")]), it(db, "p_exec", vec![s("create table t(name text, n integer)")]), it(db, "p_bind", vec![s("o'neil")]), it(db, "p_exec", vec![s("insert into t values(?, 7)")]), it(db, "p_query", vec![s("select name, n from t")]),
+        it(lua, "p_run", vec![s("function double(x) return x * 2 end total = 5")]), it(lua, "p_call", vec![s("double"), e("21")]),
+        it(pdf, "p_line", vec![s("hello from a pdf")]), it(pdf, "p_save", vec![s("x.pdf")]), it(pdf, "p_clear", vec![]), it(pdf, "p_read", vec![s("x.pdf")]),
+        it(cal, "p_setdate", vec![e("2026"), e("1"), e("31")]), it(cal, "p_next", vec![]), it(grid, "p_addrow", vec![s("ana,10")]), it(tabs, "p_select", vec![e("2")]),
+    ]), ev(vec![once()], vec![gs(0, format!("Field$(\"{nd}\",1,1)+Field$(\"{nd}\",2,1)")), gs(1, format!("LuaResult$(\"{nl}\")+LuaGet$(\"{nl}\",\"total\")")), gs(2, format!("PdfLine$(\"{np}\",2)")), gs(3, format!("GridCell$(\"{ng}\",2,1)"))])];
+    let mut r = Rt::new(a, dir.clone(), 0, true); assert!(r.errors().is_empty(), "{:?}", r.errors()); for _ in 0..3 { r.tick(16.0, inp()); }
+    let g: Vec<String> = (0..4).map(|i| r.g.strings.get(i).cloned().unwrap_or_default()).collect(); assert_eq!(g, ["o'neil7", "425", "hello from a pdf", "10"], "{:?}", r.log);
+    let ext = |r: &Rt, o| r.insts.iter().find(|t| t.alive && t.obj == o).unwrap().ext.idx; assert_eq!(ext(&r, cal), [2026, 2, 28]);
+    // A click on the second column of the first row of the grid selects it.
+    let mut i = inp(); i.mx = 250.0 + 200.0; i.my = 60.0 + 30.0; i.clicks = vec![(0, false)]; r.tick(16.0, i); assert_eq!(ext(&r, grid), [2, 1, 0]);
+    // Scripts cannot reach files and cannot loop for ever.
+    let mut a = App::default(); let lua = a.new_object("lua"); put(&mut a, lua, 0.0, 0.0);
+    a.frames[0].events = vec![ev(vec![once()], vec![it(lua, "p_run", vec![s("os.execute('x')")]), it(lua, "p_run", vec![s("while true do end")])])];
+    let r = run(a, 2); assert!(r.log.iter().any(|l| l.contains("os")) && r.log.iter().any(|l| l.contains("too long")), "{:?}", r.log);
+    let _ = std::fs::remove_dir_all(dir);
+}

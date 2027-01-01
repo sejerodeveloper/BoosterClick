@@ -66,10 +66,17 @@ fn player(t: Target) -> Result<Vec<u8>, String> {
     Ok(b)
 }
 pub fn export(app: &App, t: Target, dir: &Path) -> Result<PathBuf, String> { build(app, t, player(t)?, dir) }
+/// Puts the icon of the application inside a Windows program.
+fn with_icon(exe: Vec<u8>, icon: &crate::model::Image) -> Result<Vec<u8>, String> {
+    let i = crate::gfx::resize(icon, 256, 256, true); let picture = image::RgbaImage::from_raw(i.w, i.h, i.px).ok_or("Could not set the icon")?;
+    let e = |e: &dyn std::fmt::Display| format!("Could not set the icon: {e}");
+    let mut program = editpe::Image::parse(exe).map_err(|x| e(&x))?; let mut resources = program.resource_directory().cloned().unwrap_or_default();
+    resources.set_main_icon(image::DynamicImage::ImageRgba8(picture)).map_err(|x| e(&x))?; program.set_resource_directory(resources).map_err(|x| e(&x))?; Ok(program.data().to_vec())
+}
 /// Joins the player and the project. Linux and macOS go in a ZIP to keep the permission to run.
 pub fn build(app: &App, t: Target, mut exe: Vec<u8>, dir: &Path) -> Result<PathBuf, String> {
     let name = file_name(&app.name); let data = pack(app)?; let out = dir.join(format!("{name}-{}", t.suffix()));
-    if t == Target::Windows { exe.extend(data); return std::fs::write(&out, exe).map(|_| out).map_err(|e| e.to_string()); }
+    if t == Target::Windows { if let Some(i) = app.images.get(&app.icon) { exe = with_icon(exe, i)?; } exe.extend(data); return std::fs::write(&out, exe).map(|_| out).map_err(|e| e.to_string()); }
     let mut z = zip::ZipWriter::new(std::fs::File::create(&out).map_err(|e| e.to_string())?);
     let mut add = |n: String, mode: u32, b: &[u8]| -> Result<(), String> { z.start_file(n, zip::write::SimpleFileOptions::default().unix_permissions(mode).large_file(b.len() > 1 << 31)).map_err(|e| e.to_string())?; z.write_all(b).map_err(|e| e.to_string()) };
     if t == Target::Linux { exe.extend(data); add(format!("{name}/{name}"), 0o755, &exe)?; }
@@ -86,6 +93,9 @@ pub fn build(app: &App, t: Target, mut exe: Vec<u8>, dir: &Path) -> Result<PathB
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The test program itself gets an icon and has to keep working.
+    #[cfg(windows)]
+    #[test] fn a_program_with_an_icon_still_runs() { let exe = with_icon(std::fs::read(std::env::current_exe().unwrap()).unwrap(), &crate::model::Image::filled(32, 32, [200, 30, 30, 255])).unwrap(); let p = std::env::temp_dir().join(format!("bclick-icon-{}.exe", std::process::id())); std::fs::write(&p, exe).unwrap(); assert!(std::process::Command::new(&p).arg("--list").output().unwrap().status.success()); let _ = std::fs::remove_file(p); }
     #[test] fn a_project_survives_inside_the_program() { let a = crate::demo::demo(); let mut b = b"MZ program BCLKGAME".to_vec(); assert!(unpack(&b).is_none()); b.extend(pack(&a).unwrap()); b.extend(b"signature"); let c = unpack(&b).unwrap().unwrap(); assert_eq!((c.name, c.frames), (a.name, a.frames)); }
     #[test] fn packages_keep_the_permission_to_run() { let d = std::env::temp_dir().join(format!("bclick-exp-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap(); let a = crate::demo::demo(); for t in [Target::Linux, Target::MacArm] { let p = build(&a, t, vec![1; 50], &d).unwrap(); let mut z = zip::ZipArchive::new(std::fs::File::open(p).unwrap()).unwrap(); assert!((0..z.len()).any(|i| z.by_index(i).unwrap().unix_mode().unwrap() & 0o111 == 0o111)); } }
 }

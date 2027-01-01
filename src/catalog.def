@@ -1495,6 +1495,8 @@ A p_title|PDF|Set title to {0}|s
 A p_line|PDF|Add the line {0}|s
 A p_clear|PDF|Clear|
 A p_save|File|Save to {0}|s
+A p_read|File|Read the text of the PDF {0}|s
+E PdfLine$|n|Line n of the text
 E LineTotal||Number of lines
 T p_ok|Result|{o} finishes correctly|
 T error|Result|{o} fails|
@@ -1516,3 +1518,96 @@ A p_spring|Joints|Spring from {0} to {1}, length {2}, stiffness {3}|o,o,e,e
 A p_motor|Joints|Motor: turn {0} around {1} at {2} degrees per second|o,o,e
 A p_detach|Joints|Remove the joints of {0}|o
 A p_clear|Joints|Remove every joint|
+@sqlite|SQLite Database|Data|life,hiddenext|Real SQL database in a file
+A p_open|Database|Open the file {0} (:memory: for a temporary one)|s
+A p_bind|Database|Add the value {0} for the next ? of the query|e
+A p_exec|Database|Execute {0}|s
+A p_query|Database|Query {0}|s
+A p_close|Database|Close|
+E Field$|column,row|Value from the last query (from 1)
+E FieldName$|n|Name of column n
+E ResultRows||Rows of the last query
+E ResultColumns||Columns of the last query
+E Changes||Rows changed
+E LastId||Number of the last row added
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@lua|Lua Script|System|life,hiddenext|Runs Lua code, without access to files or programs
+A p_run|Script|Run the code {0}|s
+A p_runfile|Script|Run the file {0}|s
+A p_set|Script|Set the Lua variable {0} to {1}|s,e
+A p_call|Script|Call the function {0} with {1}|s,e
+E LuaResult$||Value returned by the last run or call
+E LuaGet$|name$|Value of a Lua variable
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@midi|MIDI Player|Sound|life,hiddenext|Plays .mid music with a built-in synthesizer
+C p_playing|MIDI|{o} is playing|
+A p_play|MIDI|Play the file {0}|s
+A p_loop|MIDI|Play the file {0} in a loop|s
+A p_stop|MIDI|Stop|
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@ftp|FTP Client|Network|life,hiddenext|Uploads and downloads files (FTP is not encrypted: do not use important passwords)
+P host|Server|text|
+P port|Port|num|21
+P user|User|text|anonymous
+P password|Password (saved inside the project)|text|
+A p_download|FTP|Download {0} to the file {1}|s,s
+A p_upload|FTP|Upload the file {0} as {1}|s,s
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@email|Email Sender|Network|life,hiddenext|Sends email through your SMTP server, encrypted
+P host|SMTP server|text|
+P port|Port (587 or 465)|num|587
+P user|User|text|
+P password|Password (saved inside the project, readable by anyone with the game)|text|
+P from|Sender address|text|
+A p_send|Email|Send to {0}, subject {1}, message {2}|s,s,s
+T p_ok|Result|{o} finishes correctly|
+T error|Result|{o} fails|
+E LastError$||Last error
+@tabs|Tabs|Interface|pos,vis,life,val,move|Row of tabs that can be clicked
+P tabs|Tabs|list|General;Options;About
+P w|Width|num|300
+P h|Height|num|28
+P size|Text size|num|14
+P accent|Color|color|60,120,220
+T p_changed|Tabs|{o} changes tab|
+C p_tab|Tabs|The tab of {o} {0}|c
+A p_select|Tabs|Select tab {0}|e
+E Tab||Number of the selected tab
+E TabName$|n|Name of tab n
+@calendar|Calendar|Interface|pos,vis,life,val,move|Month view where a day can be chosen
+P w|Width|num|220
+P h|Height|num|200
+P size|Text size|num|13
+P accent|Color|color|60,120,220
+T p_changed|Calendar|The date of {o} changes|
+A p_setdate|Calendar|Set date to year {0}, month {1}, day {2}|e,e,e
+A p_next|Calendar|Next month|
+A p_prev|Calendar|Previous month|
+E CalYear||Year
+E CalMonth||Month
+E CalDay||Day
+E CalDate$||Date as YYYY-MM-DD
+@datagrid|Data Grid|Interface|pos,vis,life,val,move|Table on screen with rows that can be selected
+P columns|Column titles|list|Name;Score
+P w|Width|num|320
+P h|Height|num|180
+P rowh|Row height|num|24
+P size|Text size|num|13
+P accent|Color|color|60,120,220
+T p_changed|Grid|A cell of {o} is selected|
+A p_addrow|Grid|Add the row {0} (comma separated)|s
+A p_load|Grid|Load from the CSV file {0}|s
+A p_scroll|Grid|Scroll to row {0}|e
+A p_clear|Grid|Clear|
+E GridCell$|column,row|Cell text (from 1)
+E GridRows||Number of rows
+E SelRow||Selected row, or 0
+E SelColumn||Selected column, or 0

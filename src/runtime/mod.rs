@@ -1,5 +1,5 @@
 //! Runtime engine. `tick` advances one step and `draw` composes the image.
-mod acts; mod events; mod exprs; pub mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod wall; pub mod moves; pub mod sound; pub mod net;
+mod acts; mod events; mod exprs; pub mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod services; pub mod wall; pub mod moves; pub mod sound; pub mod net;
 use crate::{catalog::{self, TypeDef}, expr::*, gfx::*, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -51,7 +51,7 @@ pub struct Rt {
     pub(crate) go: Option<Go>, trans: Option<Trans>, pub canvas: Canvas, pub fonts: Fonts, pub sound: sound::Mixer, pub title: Option<String>, pub want_full: Option<bool>, pub hide_mouse: bool, pub menu_state: HashMap<String, (bool, bool)>, pub popup: Option<(usize, f64, f64)>, pub question: Option<usize>,
     contacts: HashSet<(i32, i32)>, pub(crate) col_prev: Option<(usize, f64, f64)>, next_fixed: i32, next_z: i64, free: Vec<usize>, freed: Vec<usize>, pub(crate) rng: u64, had_lives: [bool; 4], pub log: Vec<String>, pub unhandled: BTreeSet<String>, pub headless: bool, nest: usize, pub prof: Vec<Prof>, pub profiling: bool, pub(crate) last_key: String, pub(crate) dropped: String, had_focus: bool, pub(crate) load: Option<Vec<u8>>, pub(crate) shots: Vec<(usize, PathBuf, Option<[i32; 4]>)>,
     /// Changes asked for the window, outside effects noted when headless and the speaking process.
-    pub window: Vec<os::WindowCmd>, pub effects: Vec<String>, pub(crate) voice: Option<std::process::Child>,
+    pub window: Vec<os::WindowCmd>, pub(crate) services: services::Services, pub effects: Vec<String>, pub(crate) voice: Option<std::process::Child>,
     pub toasts: Vec<(String, f64)>, pub space: Option<Box<space::Space>>, pub(crate) fx: extras::Fx, pub wall: wall::Wall,
 }
 pub(crate) fn rnd(s: &mut u64) -> f64 { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; (*s >> 11) as f64 / (1u64 << 53) as f64 }
@@ -67,7 +67,7 @@ impl Rt {
         let mut quals: HashMap<ObjId, Vec<ObjId>> = HashMap::new(); for o in &app.objects { for q in &o.qualifiers { quals.entry(QUALIFIER_BASE + q).or_default().push(o.id); } }
         let mut r = Self { dir, frame_no: 0, g: Globals::default(), insts: vec![], by_obj: HashMap::new(), backs: vec![], layers: vec![], prog: Rc::new(Program::default()), names: Rc::new(names), quals, sel: Sel::new(), cur: None, trig: None, depth: 0, st: vec![], groups: vec![], loops: HashMap::new(), timed: vec![],
             timer: 0.0, dt: 16.0, idle: 0.0, cam: (0.0, 0.0), fw: 0.0, fh: 0.0, back: [255; 3], fps: app.fps.clamp(1, 1000), paused: false, resumed: false, ended: false, input: Input { focus: true, ..Default::default() }, ignore: [false; 4], last_joy: [0; 4], go: None, trans: None, canvas: Canvas::new(app.w as i32, app.h as i32), fonts: Fonts::new(), sound: sound::Mixer::new(headless), title: None, want_full: None, hide_mouse: false, menu_state: HashMap::new(), popup: None, question: None,
-            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], window: vec![], effects: vec![], voice: None, toasts: vec![], space: None, fx: Default::default(), wall: wall::Wall::new(headless), app };
+            contacts: HashSet::new(), col_prev: None, next_fixed: 1, next_z: 0, free: vec![], freed: vec![], rng: auto_seed(), had_lives: [true; 4], log: vec![], unhandled: BTreeSet::new(), headless, nest, prof: vec![], profiling: false, last_key: String::new(), dropped: String::new(), had_focus: true, load: None, shots: vec![], window: vec![], services: Default::default(), effects: vec![], voice: None, toasts: vec![], space: None, fx: Default::default(), wall: wall::Wall::new(headless), app };
         r.init_globals(); r
     }
     fn init_globals(&mut self) {
@@ -80,7 +80,7 @@ impl Rt {
 
     pub fn start(&mut self, n: usize) {
         self.store_globals(); let n = n.min(self.app.frames.len() - 1); self.frame_no = n; let app = self.app.clone(); let f = &app.frames[n];
-        self.space = None; self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0; self.toasts.clear(); self.fx = Default::default();
+        self.space = None; self.services = Default::default(); self.insts.clear(); self.by_obj.clear(); self.backs.clear(); self.sel.clear(); self.loops.clear(); self.timed.clear(); self.contacts.clear(); self.free.clear(); self.freed.clear(); self.cur = None; self.trig = None; self.col_prev = None; self.popup = None; self.question = None; self.next_z = 0; self.toasts.clear(); self.fx = Default::default();
         self.prog = Rc::new(Program::compile(&app, n)); self.st = vec![Default::default(); self.prog.evs.len()]; self.groups = self.prog.groups.iter().map(|g| g.1).collect(); self.prof = vec![Prof::default(); self.prog.evs.len()];
         self.timer = 0.0; self.cam = (0.0, 0.0); self.fw = f.w as f64; self.fh = f.h as f64; self.back = f.back; self.paused = false; self.go = None; self.ignore = [false; 4]; self.had_lives = self.g.lives.map(|l| l > 0);
         if f.seed >= 0 { self.rng = seed(f.seed); }
@@ -241,7 +241,7 @@ impl Rt {
         let blocked = self.overlays(); if self.after() { return; } if blocked { self.reap(); return; }
         if let Some(q) = self.question { self.answer(q); if self.question.is_some() && self.def(q).flag("pause") { return; } }
         self.timer += dt; self.triggers(); if self.after() { return; }
-        self.update_ext(); self.update_packs(); self.move_all(); self.solve_joints(); self.step3(); if self.after() { return; }
+        self.update_ext(); self.update_packs(); self.update_services(); self.move_all(); self.solve_joints(); self.step3(); if self.after() { return; }
         self.run_list(); self.resumed = false; self.after_events();
         self.animate(); self.reap(); self.after();
     }

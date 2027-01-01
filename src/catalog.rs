@@ -25,10 +25,10 @@ impl TypeDef {
 /// Extensions that depend on external services and are not available.
 pub const UNAVAILABLE: &[(&str, &str)] = &[
     ("Video (AVI, DirectShow, QuickTime)", "needs a video decoder"), ("ActiveX, Flash and embedded browser", "retired technologies or ones that require a web engine"),
-    ("ODBC / SQLite", "not implemented"), ("FTP and sending email without a mail program", "not implemented"), ("CD audio, MCI and MIDI", "not implemented"), ("Reading PDF files", "not implemented"),
-    ("Lua and other languages", "not implemented"), ("Steam, ads and purchases", "require third-party accounts and SDKs"), ("Objects exclusive to Android, iOS and HTML5", "depend on the build system, which was asked to be left for later"),
-    ("Physics: ropes, chains, joints and motors", "the current physics engine only handles independent bodies"), ("Touch sensors and accelerometer", "not implemented"), ("Memory and control of other processes", "omitted for safety"),
-    ("Data grid, tabs, calendar and docking bar", "not implemented"),
+    ("CD audio and MCI", "retired technologies"), 
+    ("Steam, ads and purchases", "require third-party accounts and SDKs"), ("Objects exclusive to Android, iOS and HTML5", "depend on the build system, which was asked to be left for later"),
+    ("Touch sensors and accelerometer", "not implemented"), ("Memory and control of other processes", "omitted for safety"),
+    ("ODBC and other database servers", "not implemented"), ("Languages other than Lua", "not implemented"), ("Docking bar", "not implemented"),
 ];
 
 fn split_list(s: &str) -> Vec<String> { s.split(';').filter(|x| !x.is_empty()).map(String::from).collect() }

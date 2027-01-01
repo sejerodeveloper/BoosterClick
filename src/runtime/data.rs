@@ -54,6 +54,7 @@ pub fn zip_unpack(from: &Path, to: &Path) -> Result<usize, String> {
 
 impl Rt {
     pub(crate) fn init_data(&mut self, d: &ObjectDef, t: &mut Inst) {
+        self.init_service(d, t);
         let e = &mut t.ext;
         match d.kind.as_str() {
             "statemachine" => { e.text = d.text("first"); e.key = e.text.clone(); }
@@ -154,7 +155,7 @@ impl Rt {
             ("pdfdoc", "p_title") => { let s = self.st(p, 0); self.insts[i].ext.text = s; }
             ("pdfdoc", "p_save") => { let Some(f) = self.file_arg(i, p, 0) else { return true }; let e = &self.insts[i].ext; let r = std::fs::write(f, pdf(&e.text, &e.lines)).map_err(|e| e.to_string()); self.outcome(i, r); }
             ("printer", "p_print") => { let body = self.insts[i].ext.lines.join("\r\n"); let f = std::env::temp_dir().join(format!("boosterclick-print-{}.txt", std::process::id())); let r = self.outside(format!("print {body}"), || std::fs::File::create(&f).and_then(|mut w| w.write_all(body.as_bytes())).map_err(|e| e.to_string()).and_then(|_| os::print(&f))); self.outcome(i, r); }
-            _ => return false,
+            _ => return self.act_service(i, kid, a),
         }
         true
     }
@@ -172,11 +173,12 @@ impl Rt {
             ("scheduler", "p_pending") => { let s = self.st(p, 0); self.insts[i].ext.map.contains_key(&s) }
             ("stopwatch", "p_running") => self.insts[i].ext.on,
             ("folder", "p_exists") => { let s = self.st(p, 0); !s.is_empty() && self.path(&s).is_dir() }
-            _ => return None,
+            _ => return self.test_service(i, c),
         })
     }
 
     pub(crate) fn expr_data(&mut self, i: usize, n: &str, a: &[Val]) -> Option<Val> {
+        if let Some(v) = self.expr_service(i, n, a) { return Some(v); }
         let k = a.first().map_or(0, |v| v.i()); let s = a.first().map_or_else(String::new, |v| v.s()); let e = &self.insts[i].ext;
         let at = |k: i32| usize::try_from(k - 1).ok().and_then(|k| e.lines.get(k)).cloned().unwrap_or_default();
         let count = e.lines.len() as i32;
@@ -197,7 +199,7 @@ impl Rt {
             "FiredName$" | "DoneTween$" => Val::S(e.key.clone()), "TweenValue" => Val::F(self.tween_value(i, &s)),
             "ClipText$" => Val::S(e.text.clone()),
             "OSName$" => Val::S(std::env::consts::OS.into()), "Arch$" => Val::S(std::env::consts::ARCH.into()), "UserName$" => Val::S(std::env::var("USERNAME").or_else(|_| std::env::var("USER")).unwrap_or_default()), "CPUCount" => Val::I(std::thread::available_parallelism().map_or(1, |n| n.get() as i32)), "HomePath$" => Val::S(std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_default()),
-            "FoundCount" => Val::I(count), "FoundName$" => Val::S(at(k)), "ZipCount" => Val::I(e.sel), "LineTotal" => Val::I(count),
+            "PdfLine$" => Val::S(at(k)), "FoundCount" => Val::I(count), "FoundName$" => Val::S(at(k)), "ZipCount" => Val::I(e.sel), "LineTotal" => Val::I(count),
             "LastError$" => Val::S(e.err.clone()),
             _ => return None,
         })

@@ -62,7 +62,7 @@ impl Rt {
     /// Head-up displays of the extensions, drawn over the game.
     pub(crate) fn draw_packs(&mut self) {
         let (cw, ch) = (self.canvas.w as f64, self.canvas.h as f64);
-        self.draw_joints();
+        self.draw_joints(); self.draw_services();
         for i in 0..self.insts.len() {
             let t = &self.insts[i]; if !t.alive || t.dying || !t.visible { continue; }
             let (x, y, kind) = (t.x, t.y, t.kind.id);

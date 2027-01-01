@@ -26,6 +26,13 @@ rapier3d = "0.36"
 glam = "0.33"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 flate2 = "1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
+midly = "0.5.3"
+suppaftp = "13.1.0"
+pdf-extract = "0.12.1"
+editpe = "0.2.4"
+lettre = { version = "0.11.27", default-features = false, features = ["builder", "smtp-transport", "rustls-tls"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

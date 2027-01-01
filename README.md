@@ -22,6 +22,7 @@
 - **Joints**: ropes, rods, springs and motors in 2D (BoosterJoint) and ropes, springs, motors and welds in 3D.
 - **3D terrain, textures and particles**: hills from a seed, pictures of your objects on parts, and particle emitters.
 - **Imported 3D models**: OBJ and GLB, with textures, skeleton and animations (“+ Model…” in a 3D frame).
+- **Databases, scripts and services**: SQLite, sandboxed Lua, MIDI music, FTP, email (SMTP), reading PDF text, tabs, calendar and data grid.
 - **Real pop-ups**: a Popup Window can be drawn in the game, be a separate window of the operating system, or a native message box (up to three buttons, with the labels of the system).
 - **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
 - **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
@@ -79,7 +80,7 @@ To add an extension, describe it in `src/catalog.def` and implement its entries 
 
 ## Roadmap
 
-- Export: Android, iOS and web; own icon in the Windows file; signed macOS apps.
+- Export: Android, iOS and web; signed macOS apps.
 - Unimplemented extensions: see the `UNAVAILABLE` list in `src/catalog.rs`.
 - Manual testing of sound, gamepads, system dialogs and web downloads.
 
