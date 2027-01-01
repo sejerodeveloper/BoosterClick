@@ -1030,7 +1030,7 @@ E Sender||Connection of the last message
 E Peers||Number of connections
 E NetError$||Last error
 E LocalIP$||Local address
-@popwin|Popup Window|Interface|life,hiddenext|Window with title, message and buttons over the game, plus brief notifications
+@popwin|Popup Window|Interface|life,hiddenext|Window with title, message and buttons: in the game, as a separate window or as a system message box
 P title|Title|text|Notice
 P text|Message|multitext|Hello!
 P buttons|Buttons|list|OK;Cancel
@@ -1043,6 +1043,8 @@ P accent|Title bar color|color|52,101,164
 P pause|Pause the game while open|bool|1
 P dim|Dim the background|bool|1
 P autoclose|Close automatically after (ms, 0 = never)|num|0
+P mode|Show as|choice[In game;Separate window;System message box]|0
+P icon|Icon (outside the game)|choice[Information;Warning;Error;Question]|0
 P start|Open at start|bool|0
 T button|Window|A button of {o} is clicked|
 T buttonn|Window|Button number {0} of {o} is clicked|e
@@ -1051,6 +1053,8 @@ C isopen|Window|{o} is open|
 A open|Window|Open|
 A openwith|Window|Open with title {0} and message {1}|s,s
 A close|Window|Close|
+A setmode|Window|Show as {0}|ch[In game;Separate window;System message box]
+A seticon|Window|Change icon to {0}|ch[Information;Warning;Error;Question]
 A settitle|Window|Change title to {0}|s
 A settext|Window|Change message to {0}|s
 A addbutton|Buttons|Add button {0}|s

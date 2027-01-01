@@ -21,7 +21,7 @@ impl Rt {
     pub(crate) fn init_extra(&mut self, d: &ObjectDef, t: &mut Inst) {
         let e = &mut t.ext;
         match d.kind.as_str() {
-            "popwin" => { e.group = d.text("title"); e.text = d.text("text"); e.lines = d.list("buttons"); e.on = d.flag("start"); }
+            "popwin" => { e.group = d.text("title"); e.text = d.text("text"); e.lines = d.list("buttons"); e.on = d.flag("start"); e.mode = d.num("mode") as i32; e.idx[0] = d.num("icon") as i32; }
             "dialogue" => { e.lines = d.list("lines"); e.rate = d.num("speed"); e.on = d.flag("start") && !e.lines.is_empty(); }
             "inventory" => e.map = parse_items(&d.list("items")),
             "wallpaper" => self.wall.keep |= d.flag("keep"),
@@ -55,8 +55,27 @@ impl Rt {
         self.insts[i].ext.sel = k as i32 + 1; self.insts[i].ext.key = self.insts[i].ext.lines.get(k).cloned().unwrap_or_default(); self.insts[i].ext.on = false;
         self.fire_inst(i, "button", Val::I(0)); self.fire_inst(i, "buttonn", Val::I(k as i32 + 1)); self.fire_inst(i, "closed", Val::I(0));
     }
-    fn open_popup(&mut self, i: usize) { let e = &mut self.insts[i].ext; e.on = true; e.acc = 0.0; e.sel = 0; e.key.clear(); }
-    fn close_popup(&mut self, i: usize) { if self.insts[i].ext.on { self.insts[i].ext.on = false; self.fire_inst(i, "closed", Val::I(0)); } }
+    fn open_popup(&mut self, i: usize) { let e = &mut self.insts[i].ext; e.on = true; e.acc = 0.0; e.sel = 0; e.key.clear(); e.status = 0; e.dialog = None; }
+    fn close_popup(&mut self, i: usize) { if self.insts[i].ext.on { self.insts[i].ext.on = false; self.insts[i].ext.dialog = None; self.fire_inst(i, "closed", Val::I(0)); } }
+
+    /// Windows outside the game: answers them and opens system boxes. True if one of them pauses the game.
+    fn outside_popups(&mut self, pops: &[usize]) -> bool {
+        let mut paused = false;
+        for &i in pops {
+            if !self.insts[i].ext.on || self.insts[i].ext.mode == 0 { continue; }
+            if self.insts[i].ext.mode == 2 {
+                if let Some(Ok(k)) = self.insts[i].ext.dialog.as_ref().map(|r| r.try_recv()) { self.insts[i].ext.status = k as i32 + 1; self.insts[i].ext.dialog = None; }
+                else if self.insts[i].ext.dialog.is_none() && self.insts[i].ext.status == 0 && !self.headless { let e = &self.insts[i].ext; let r = message_box(e.group.clone(), e.text.clone(), &e.lines, e.idx[0]); self.insts[i].ext.dialog = Some(r); }
+            }
+            let answer = std::mem::take(&mut self.insts[i].ext.status);
+            if answer > 0 { self.press_button(i, answer as usize - 1); } else if answer < 0 { self.close_popup(i); } else { paused |= self.def(i).flag("pause"); }
+        }
+        paused
+    }
+    /// Popups shown in their own window: index, identifier, title, message, buttons and icon.
+    pub fn popup_windows(&self) -> Vec<PopWindow> { self.live("popwin").into_iter().filter(|i| self.insts[*i].ext.mode == 1).map(|i| { let t = &self.insts[i]; let d = self.def(i); PopWindow { inst: i, id: t.fixed, title: t.ext.group.clone(), text: t.ext.text.clone(), buttons: t.ext.lines.clone(), icon: t.ext.idx[0], width: d.num("w").clamp(220.0, 1200.0) as f32, size: d.num("size").clamp(8.0, 64.0) as f32, back: d.color("back"), color: d.color("color"), accent: d.color("accent") } }).collect() }
+    /// The player chose button `k` (from 0) of a popup, or closed it with `None`.
+    pub fn popup_answer(&mut self, i: usize, k: Option<usize>) { if let Some(t) = self.insts.get_mut(i) { if t.alive && t.kind.id == "popwin" && t.ext.on { t.ext.status = k.map_or(-1, |k| k as i32 + 1); } } }
 
     fn dialog_show(&mut self, i: usize, line: usize) { let e = &mut self.insts[i].ext; e.on = line < e.lines.len(); e.sel = line as i32; e.val = 0.0; e.fired = false; }
     fn dialog_next(&mut self, i: usize) {
@@ -77,8 +96,9 @@ impl Rt {
             let limit = self.def(i).num("autoclose");
             if limit > 0.0 { self.insts[i].ext.acc += dt; if self.insts[i].ext.acc >= limit { self.close_popup(i); } }
         }
+        let outside = self.outside_popups(&pops);
         // Only the last window opened receives mouse and keyboard input.
-        if let Some(&i) = pops.last() {
+        if let Some(&i) = pops.iter().rfind(|i| self.insts[**i].ext.mode == 0) {
             if self.insts[i].ext.on {
                 let l = self.pop_layout(i); let (mx, my) = (self.input.mx, self.input.my);
                 let click = self.input.clicks.iter().any(|c| c.0 == 0);
@@ -92,6 +112,7 @@ impl Rt {
                 if modal { return true; }
             }
         }
+        if outside { return true; }
 
         let mut paused = false;
         for i in self.live("dialogue") {
@@ -158,6 +179,7 @@ impl Rt {
         }
 
         for i in self.live("popwin") {
+            if self.insts[i].ext.mode != 0 { continue; }
             let d = self.def(i); let l = self.pop_layout(i); let (x, y, w, h) = l.frame;
             let size = d.num("size").clamp(8.0, 64.0); let (back, color, accent) = (d.color("back"), d.color("color"), d.color("accent"));
             if d.flag("dim") { self.panel((0.0, 0.0, cw as f64, ch as f64), [0; 3], 110, None); }
@@ -226,6 +248,8 @@ impl Rt {
             ("popwin", "open") => self.open_popup(i),
             ("popwin", "openwith") => { let (t, m) = (self.st(p, 0), self.st(p, 1)); self.insts[i].ext.group = t; self.insts[i].ext.text = m; self.open_popup(i); }
             ("popwin", "close") => self.close_popup(i),
+            ("popwin", "setmode") => self.insts[i].ext.mode = self.int(p, 0).clamp(0, 2),
+            ("popwin", "seticon") => self.insts[i].ext.idx[0] = self.int(p, 0).clamp(0, 3),
             ("popwin", "settitle") => { let s = self.st(p, 0); self.insts[i].ext.group = s; }
             ("popwin", "settext") => { let s = self.st(p, 0); self.insts[i].ext.text = s; }
             ("popwin", "addbutton") => { let s = self.st(p, 0); if self.insts[i].ext.lines.len() < 6 { self.insts[i].ext.lines.push(s); } }
@@ -286,4 +310,21 @@ impl Rt {
             _ => return self.expr_pack(i, n, a),
         })
     }
+}
+
+pub struct PopWindow { pub inst: usize, pub id: i32, pub title: String, pub text: String, pub buttons: Vec<String>, pub icon: i32, pub width: f32, pub size: f32, pub back: [u8; 3], pub color: [u8; 3], pub accent: [u8; 3] }
+/// Message box of the operating system, in its own thread. Sends back the chosen button (from 0).
+/// System boxes have fixed button sets, so at most three buttons are offered.
+fn message_box(title: String, text: String, buttons: &[String], icon: i32) -> std::sync::mpsc::Receiver<usize> {
+    use rfd::{MessageButtons as B, MessageDialog, MessageDialogResult as R, MessageLevel as L};
+    let n = buttons.len().clamp(1, 3);
+    let yes = buttons.first().is_some_and(|b| ["yes", "si", "sí"].contains(&b.to_lowercase().as_str()));
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let kind = match n { 1 => B::Ok, 2 if yes => B::YesNo, 2 => B::OkCancel, _ => B::YesNoCancel };
+        let level = match icon { 1 => L::Warning, 2 => L::Error, _ => L::Info };
+        let k = match MessageDialog::new().set_title(title).set_description(text).set_buttons(kind).set_level(level).show() { R::Yes | R::Ok => 0, R::No => 1, _ => n - 1 };
+        let _ = tx.send(k);
+    });
+    rx
 }

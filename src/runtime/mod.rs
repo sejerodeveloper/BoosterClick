@@ -1,5 +1,5 @@
 //! Runtime engine. `tick` advances one step and `draw` composes the image.
-mod acts; mod events; mod exprs; mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod wall; pub mod moves; pub mod sound; pub mod net;
+mod acts; mod events; mod exprs; pub mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod wall; pub mod moves; pub mod sound; pub mod net;
 use crate::{catalog::{self, TypeDef}, expr::*, gfx::*, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -20,7 +20,7 @@ pub struct Ext {
     pub on: bool, pub text: String, pub val: f64, pub min: f64, pub max: f64, pub sel: i32, pub color: Option<[u8; 3]>, pub color2: Option<[u8; 3]>, pub w: f64, pub h: f64,
     pub lines: Vec<String>, pub data: Vec<f64>, pub map: BTreeMap<String, Val>, pub idx: [i32; 3], pub dim: [usize; 3], pub file: String, pub group: String, pub item: String, pub key: String,
     pub surf: Option<Image>, pub parts: Vec<Part>, pub grid: Vec<bool>, pub path: Vec<(i32, i32)>, pub tweens: Vec<Tween>, pub acc: f64, pub rate: f64, pub ang: f64, pub spd: f64, pub mode: i32, pub fired: bool, pub font: Option<(String, f64)>, pub rng: u64, pub status: i32, pub err: String, pub off: (f64, f64), pub focus: bool, pub enabled: bool,
-    #[serde(skip)] pub sub: Option<Box<Rt>>, #[serde(skip)] pub http: Option<std::sync::mpsc::Receiver<Result<(i32, String), String>>>, #[serde(skip)] pub net: Option<Box<net::Net>>, #[serde(skip)] pub want_focus: bool,
+    #[serde(skip)] pub sub: Option<Box<Rt>>, #[serde(skip)] pub http: Option<std::sync::mpsc::Receiver<Result<(i32, String), String>>>, #[serde(skip)] pub net: Option<Box<net::Net>>, #[serde(skip)] pub want_focus: bool, #[serde(skip)] pub dialog: Option<std::sync::mpsc::Receiver<usize>>,
 }
 #[derive(Clone, Serialize, Deserialize)] pub struct Part { pub x: f64, pub y: f64, pub vx: f64, pub vy: f64, pub life: f64 }
 #[derive(Clone, Serialize, Deserialize)] pub struct Tween { pub target: i32, pub from: (f64, f64), pub to: (f64, f64), pub t: f64, pub ms: f64, pub curve: i32 }

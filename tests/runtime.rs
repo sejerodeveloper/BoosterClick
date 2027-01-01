@@ -201,3 +201,9 @@ fn s(t: &str) -> Param { e(&format!("\"{t}\"")) }
     assert_eq!(std::fs::read_to_string(dir.join("out/sub/a.txt")).unwrap(), "hello"); assert!(std::fs::read(dir.join("r.pdf")).unwrap().starts_with(b"%PDF-1.4"));
     assert_eq!(r.effects, ["open https://example.com/"]); let _ = std::fs::remove_dir_all(dir);
 }
+#[test] fn popups_outside_the_game_answer_their_events() {
+    let mut a = App::default(); a.gvalues = vec![("a".into(), 0.0), ("b".into(), 0.0)]; let p = a.new_object("popwin"); put(&mut a, p, 0.0, 0.0);
+    a.frames[0].events = vec![ev(vec![once()], vec![it(p, "setmode", vec![Param::Choice(1)]), it(p, "open", vec![])]), ev(vec![it(p, "buttonn", vec![e("2")])], vec![add(0, "1")]), ev(vec![it(p, "closed", vec![])], vec![add(1, "1")]), ev(vec![always()], vec![])];
+    let mut r = run(a, 2); let w = r.popup_windows(); assert_eq!(w.len(), 1); assert_eq!(w[0].buttons, ["OK", "Cancel"]);
+    r.popup_answer(w[0].inst, Some(1)); r.tick(16.0, inp()); assert_eq!((gv(&r, 0), gv(&r, 1)), (Val::I(1), Val::I(1))); assert!(r.popup_windows().is_empty());
+}

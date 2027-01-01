@@ -19,6 +19,7 @@
 - **Animation editor** and configurable movements.
 - **Custom runtime** with sound, gamepads, networking and a live debugger.
 - **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
+- **Real pop-ups**: a Popup Window can be drawn in the game, be a separate window of the operating system, or a native message box (up to three buttons, with the labels of the system).
 - **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
 - **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
 - **System extensions**: clipboard, system information, links, notifications, speech, window control, folders, ZIP, PDF writer and printing. Speech and notifications use the tools of the operating system (on Linux, `espeak` and `notify-send`).

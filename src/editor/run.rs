@@ -29,7 +29,27 @@ impl Runner {
             if self.title != title { self.title = title.to_string(); ctx.send_viewport_cmd(ViewportCommand::Title(title.to_string())); } if self.full.is_none() && a.maximized { ctx.send_viewport_cmd(ViewportCommand::Maximized(true)); } let f = self.rt.want_full.unwrap_or(a.fullscreen); if self.full != Some(f) { if self.full.is_some() || f { ctx.send_viewport_cmd(ViewportCommand::Fullscreen(f)); } self.full = Some(f); } if bar > 0.0 { egui::TopBottomPanel::top("rm").show(ctx, |ui| self.menu(ui)); }
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(Color32::from_rgb(a.border[0], a.border[1], a.border[2]))).show(ctx, |ui| { let area = ui.max_rect(); let s = vec2(a.w as f32, a.h as f32); let mut k = if a.resize_display { area.size() / s } else { Vec2::splat(1.0) }; if a.fit_inside { k = Vec2::splat(k.x.min(k.y)); } let view = Rect::from_center_size(area.center(), s * k); let view = Rect::from_min_size(pos2(view.left().round(), view.top().round()), view.size()); let resp = ui.allocate_rect(view, Sense::click_and_drag()); let typing = ctx.wants_keyboard_input(); self.gather(ctx, view, k, typing); self.advance();
                 for c in std::mem::take(&mut self.rt.window) { use crate::runtime::os::WindowCmd as W; match c { W::Size(w, h) => ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(w, h))), W::Pos(x, y) => ctx.send_viewport_cmd(ViewportCommand::OuterPosition(pos2(x, y))), W::Top(t) => ctx.send_viewport_cmd(ViewportCommand::WindowLevel(if t { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal })), W::Minimize => ctx.send_viewport_cmd(ViewportCommand::Minimized(true)), W::Maximize => ctx.send_viewport_cmd(ViewportCommand::Maximized(true)), W::Restore => { ctx.send_viewport_cmd(ViewportCommand::Minimized(false)); ctx.send_viewport_cmd(ViewportCommand::Maximized(false)); } } } if let Some(s) = self.rt.scene3() { crate::three::paint(ui, view, s); } let im = egui::ColorImage::from_rgba_unmultiplied([self.rt.canvas.w as usize, self.rt.canvas.h as usize], &self.rt.canvas.px); let opt = if a.antialias { egui::TextureOptions::LINEAR } else { egui::TextureOptions::NEAREST }; match &mut self.tex { Some(t) => t.set(im, opt), None => self.tex = Some(ctx.load_texture("run", im, opt)) } ui.painter().image(self.tex.as_ref().unwrap().id(), view, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE); if self.rt.hide_mouse && resp.hovered() { ctx.set_cursor_icon(egui::CursorIcon::None); } self.controls(ui, view, k); });
+            self.popups(ctx);
             if ctx.input(|i| i.viewport().close_requested()) && !a.disable_close { self.closed = true; } 
+    }
+    /// Popups that are real windows of the operating system.
+    fn popups(&mut self, ctx: &egui::Context) {
+        for w in self.rt.popup_windows() {
+            let rgb = |c: [u8; 3]| Color32::from_rgb(c[0], c[1], c[2]);
+            let cols = (w.width / (w.size * 0.52)).max(12.0) as usize; let lines: usize = w.text.split('\n').map(|l| l.chars().count() / cols + 1).sum();
+            let height = (lines as f32 * w.size * 1.35 + 100.0).clamp(120.0, 700.0);
+            let b = ViewportBuilder::default().with_title(&w.title).with_inner_size([w.width, height]).with_resizable(false).with_minimize_button(false).with_maximize_button(false).with_always_on_top();
+            let mut answer = None;
+            ctx.show_viewport_immediate(ViewportId::from_hash_of(("popup", w.id)), b, |ctx, _| {
+                let enter = ctx.input(|i| i.key_pressed(Key::Enter)); let esc = ctx.input(|i| i.key_pressed(Key::Escape));
+                egui::TopBottomPanel::bottom("pb").frame(egui::Frame::NONE.fill(Color32::from_gray(232)).inner_margin(10.0)).show(ctx, |ui| ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| for (n, t) in w.buttons.iter().enumerate().rev() { if ui.add_sized([90.0, 28.0], egui::Button::new(egui::RichText::new(t).color(Color32::from_gray(20))).fill(Color32::WHITE)).clicked() { answer = Some(Some(n)); } }));
+                egui::CentralPanel::default().frame(egui::Frame::NONE.fill(rgb(w.back)).inner_margin(16.0)).show(ctx, |ui| { ui.horizontal_top(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover()); let (c, g) = match w.icon { 1 => (Color32::from_rgb(230, 160, 0), "!"), 2 => (Color32::from_rgb(200, 40, 40), "X"), 3 => (rgb(w.accent), "?"), _ => (rgb(w.accent), "i") }; ui.painter().circle_filled(r.center(), 16.0, c); ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, g, egui::FontId::proportional(20.0), Color32::WHITE);
+                    ui.add_space(10.0); egui::ScrollArea::vertical().show(ui, |ui| ui.add(egui::Label::new(egui::RichText::new(&w.text).size(w.size).color(rgb(w.color))).wrap())); }); });
+                if !w.buttons.is_empty() && enter { answer = Some(Some(0)); } else if !w.buttons.is_empty() && esc { answer = Some(Some(w.buttons.len() - 1)); } else if esc || ctx.input(|i| i.viewport().close_requested()) { answer = Some(None); }
+            });
+            if let Some(k) = answer { self.rt.popup_answer(w.inst, k); }
+        }
     }
     fn title(&self) -> String { let a = &self.rt.app; self.rt.title.clone().unwrap_or_else(|| if self.rt.frame().title_in_caption { format!("{} - {}", a.name, self.rt.frame().name) } else { a.name.clone() }) }
 }
