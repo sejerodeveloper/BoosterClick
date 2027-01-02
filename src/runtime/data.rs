@@ -146,6 +146,7 @@ impl Rt {
             ("windowctl", "p_full" | "p_windowed") => self.want_full = Some(id == "p_full"),
             ("windowctl", "p_size") => { let (w, h) = (self.num(p, 0).clamp(64.0, 8192.0), self.num(p, 1).clamp(64.0, 8192.0)); self.window.push(os::WindowCmd::Size(w as f32, h as f32)); }
             ("windowctl", "p_pos") => { let (x, y) = (self.num(p, 0), self.num(p, 1)); self.window.push(os::WindowCmd::Pos(x as f32, y as f32)); }
+            ("windowctl", "p_dock") => { let (edge, t) = (self.int(p, 0).clamp(0, 3) as u8, self.num(p, 1).clamp(32.0, 2000.0)); self.window.push(os::WindowCmd::Dock(edge, t as f32)); }
             ("windowctl", "p_top" | "p_notop") => self.window.push(os::WindowCmd::Top(id == "p_top")),
             ("windowctl", "p_min") => self.window.push(os::WindowCmd::Minimize), ("windowctl", "p_max") => self.window.push(os::WindowCmd::Maximize), ("windowctl", "p_restore") => self.window.push(os::WindowCmd::Restore),
             ("folder", "p_list") => { let (dir, ext) = (self.st(p, 0), self.st(p, 1).trim_start_matches('.').to_ascii_lowercase()); let r = std::fs::read_dir(self.path(&dir)).map_err(|e| e.to_string()).map(|d| { let mut v: Vec<String> = d.flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| ext.is_empty() || n.to_ascii_lowercase().ends_with(&format!(".{ext}"))).take(MAX).collect(); v.sort(); self.insts[i].ext.lines = v; }); self.outcome(i, r); }

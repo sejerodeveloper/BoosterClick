@@ -1,5 +1,5 @@
 //! Runtime engine. `tick` advances one step and `draw` composes the image.
-mod acts; mod events; mod exprs; pub mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod services; pub mod wall; pub mod moves; pub mod sound; pub mod net;
+mod acts; mod events; mod exprs; pub mod extras; mod space; mod packs; pub mod data; pub mod os; pub mod services; pub mod online; pub mod wall; pub mod moves; pub mod sound; pub mod net;
 use crate::{catalog::{self, TypeDef}, expr::*, gfx::*, model::*};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

@@ -1570,6 +1570,7 @@ A p_notop|Window|Stop keeping above|
 A p_min|Window|Minimize|
 A p_max|Window|Maximize|
 A p_restore|Window|Restore|
+A p_dock|Window|Dock to the {0} edge of the screen, {1} pixels thick|ch[Top;Bottom;Left;Right],e
 @folder|Folder|Files|life,hiddenext|Lists and creates folders
 C p_exists|Folder|The folder {0} exists|s
 A p_list|Folder|List the files of {0} with extension {1}|s,s
@@ -1708,3 +1709,125 @@ E GridCell$|column,row|Cell text (from 1)
 E GridRows||Number of rows
 E SelRow||Selected row, or 0
 E SelColumn||Selected column, or 0
+@steam|Steam|Network|life,hiddenext|Profiles, achievements, owned games and players online, with your Steam Web API key
+A st_profile|Steam|Get the profile of the player {0} (SteamID)|s
+A st_achievements|Steam|Get the achievements of the player {0} in the game {1}|s,s
+A st_games|Steam|Get the games of the player {0}|s
+A st_players|Steam|Get how many people are playing the game {0}|s
+A st_unlock|Steam|For the player {0}, in the game {1}, unlock {2} (publisher key)|s,s,s
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@mercadopago|Payments (Mercado Pago)|Network|life,hiddenext|Charges with a Mercado Pago checkout, using your access token
+P currency|Currency|text|ARS
+A pay_create|Payment|Create a payment for {0}, price {1}, reference {2}|s,e,s
+A pay_open|Payment|Open the payment page in the browser|
+A pay_check|Payment|Check the payment {0}|s
+T pay_done|Payment|The payment of {o} is approved|
+E ApiLink$||Address of the payment page
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@stripe|Payments (Stripe)|Network|life,hiddenext|Charges with a Stripe Checkout page, using your secret key
+P currency|Currency|text|usd
+P success|Page after paying|text|https://example.com/thanks
+A pay_create|Payment|Create a payment for {0}, price {1}, reference {2}|s,e,s
+A pay_open|Payment|Open the payment page in the browser|
+A pay_check|Payment|Check the payment {0}|s
+T pay_done|Payment|The payment of {o} is approved|
+E ApiLink$||Address of the payment page
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@supabase|Cloud Database (Supabase)|Data|life,hiddenext|Postgres database on the internet: online scores, accounts, saved games
+A db_select|Database|Read the table {0} with the query {1} (as in order=score.desc&limit=10)|s,s
+A db_insert|Database|Add to the table {0} the row {1} (JSON)|s,s
+A db_update|Database|In the table {0}, change the rows {1} to {2} (JSON)|s,s,s
+A db_delete|Database|Delete from the table {0} the rows {1}|s,s
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@firebase|Cloud Database (Firebase)|Data|life,hiddenext|Firebase Realtime Database: read and write shared data
+A db_get|Database|Read {0}|s
+A db_set|Database|Save at {0} the value {1} (JSON)|s,s
+A db_push|Database|Add to {0} the value {1} (JSON)|s,s
+A db_delete|Database|Delete {0}|s
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@webapi|Web API|Network|life,hiddenext|Any web service that takes an API key: weather, translation, artificial intelligence and more
+P url|Base address (https://…)|text|
+P header|Header that carries the key (empty = no key)|text|Authorization
+P prefix|Text before the key|text|Bearer 
+A api_get|Request|Get {0}|s
+A api_post|Request|Send to {0} the data {1} (JSON)|s,s
+A api_put|Request|Replace {0} with {1} (JSON)|s,s
+A api_delete|Request|Delete {0}|s
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@ads|Ad Banner|Network|pos,vis,life,val,move|Shows ads from your own ad server or network: a picture that opens a link
+P w|Width|num|320
+P h|Height|num|100
+A ad_load|Ad|Load an ad|
+A ad_hide|Ad|Remove the ad|
+T ad_shown|Ad|{o} shows an ad|
+T ad_clicked|Ad|The ad of {o} is clicked|
+E ApiLink$||Address the ad opens
+T p_ok|Result|{o} gets an answer|
+T error|Result|{o} fails|
+C ol_busy|Result|{o} is waiting for an answer|
+A ol_key|Account|Use the API key {0} (instead of the saved one)|s
+E ApiResponse$||The whole answer
+E ApiField$|path$|A value of the answer, as in "data.0.name"
+E ApiCount||Number of items
+E ApiItem$|n|Item n of the list (from 1)
+E ApiError$||Last error
+@video|Video (FFmpeg)|Graphics|pos,vis,life,val,move|Plays MP4, AVI, MOV, WebM and more with the FFmpeg program installed on the computer
+P w|Width|num|320
+P h|Height|num|180
+P sound|Play the sound|bool|1
+A v_play|Video|Play the file {0}|s
+A v_loop|Video|Play the file {0} in a loop|s
+A v_pause|Video|Pause or resume|
+A v_stop|Video|Stop|
+C v_playing|Video|{o} is playing|
+T v_end|Video|The video of {o} ends|
+T error|Result|{o} fails|
+E ApiError$||Last error

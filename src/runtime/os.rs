@@ -4,7 +4,7 @@ use std::process::{Child, Command, Stdio};
 
 /// Change asked for the game window.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum WindowCmd { Size(f32, f32), Pos(f32, f32), Top(bool), Minimize, Restore, Maximize }
+pub enum WindowCmd { Size(f32, f32), Pos(f32, f32), Top(bool), Minimize, Restore, Maximize, Dock(u8, f32) }
 
 fn quiet(c: &mut Command) -> &mut Command {
     #[cfg(windows)] { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }

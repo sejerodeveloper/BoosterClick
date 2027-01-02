@@ -10,7 +10,7 @@ pub struct Table { pub names: Vec<String>, pub rows: Vec<Vec<String>>, params: V
 struct Script { lua: mlua::Lua, steps: Arc<AtomicU32> }
 /// Open databases, script engines and transfers in progress, by instance number.
 #[derive(Default)]
-pub struct Services { db: HashMap<i32, (Option<rusqlite::Connection>, Table)>, lua: HashMap<i32, Script>, jobs: Vec<(i32, Receiver<Result<(), String>>)> }
+pub struct Services { db: HashMap<i32, (Option<rusqlite::Connection>, Table)>, lua: HashMap<i32, Script>, jobs: Vec<(i32, Receiver<Result<(), String>>)>, pub(super) online: super::online::Online }
 
 fn cell(v: rusqlite::types::ValueRef) -> String { use rusqlite::types::ValueRef as V; match v { V::Null => String::new(), V::Integer(n) => n.to_string(), V::Real(n) => n.to_string(), V::Text(t) => String::from_utf8_lossy(t).into_owned(), V::Blob(b) => format!("({} bytes)", b.len()) } }
 fn query(c: &rusqlite::Connection, sql: &str, t: &mut Table) -> rusqlite::Result<()> {
@@ -102,6 +102,7 @@ impl Rt {
     pub(crate) fn update_services(&mut self) {
         let mut done = vec![]; self.services.jobs.retain(|(id, r)| match r.try_recv() { Ok(x) => { done.push((*id, x)); false } Err(std::sync::mpsc::TryRecvError::Empty) => true, Err(_) => false });
         for (id, r) in done { if let Some(i) = self.insts.iter().position(|t| t.alive && t.fixed == id) { self.served(i, r); } }
+        self.update_online();
         // Clicks on the tabs, calendar and grid.
         if !self.input.clicks.iter().any(|c| c.0 == 0) { return; }
         for i in (0..self.insts.len()).rev() {
@@ -118,7 +119,7 @@ impl Rt {
             self.input.clicks.retain(|c| c.0 != 0); break;
         }
     }
-    fn served(&mut self, i: usize, r: Result<(), String>) { match r { Ok(()) => { self.insts[i].ext.err.clear(); self.fire_inst(i, "p_ok", Val::I(0)); } Err(e) => self.fail(i, Err(e)) } }
+    pub(super) fn served(&mut self, i: usize, r: Result<(), String>) { match r { Ok(()) => { self.insts[i].ext.err.clear(); self.fire_inst(i, "p_ok", Val::I(0)); } Err(e) => self.fail(i, Err(e)) } }
     fn choose(&mut self, i: usize, n: i32) { let max = self.insts[i].ext.lines.len() as i32; if n >= 1 && n <= max && n != self.insts[i].ext.sel { self.insts[i].ext.sel = n; self.fire_inst(i, "p_changed", Val::I(0)); } }
     fn month(&mut self, i: usize, step: i32) { let [y, m, d] = self.insts[i].ext.idx; let all = (y * 12 + m - 1 + step).clamp(12, 9999 * 12); let (y, m) = (all / 12, all % 12 + 1); self.insts[i].ext.idx = [y, m, d.min(days_in(y, m as u32) as i32)]; self.fire_inst(i, "p_changed", Val::I(0)); }
 
@@ -180,7 +181,7 @@ impl Rt {
             ("datagrid", "p_load") => { let f = self.st(p, 0); match read_text(&self.path(&f)) { Ok(s) => { self.insts[i].ext.lines = super::data::parse_csv(&s).iter().take(MAX_ROWS).map(|r| serde_json::to_string(r).unwrap_or_default()).collect(); } Err(e) => self.served(i, Err(e)) } }
             ("datagrid", "p_clear") => { let e = &mut self.insts[i].ext; e.lines.clear(); e.idx = [0; 3]; e.off.1 = 0.0; }
             ("datagrid", "p_scroll") => { let n = self.int(p, 0); let max = self.insts[i].ext.lines.len().saturating_sub(1) as f64; let e = &mut self.insts[i].ext; e.off.1 = (n as f64 - 1.0).clamp(0.0, max); }
-            _ => return false,
+            _ => return self.act_online(i, kid, a),
         }
         true
     }
@@ -189,7 +190,7 @@ impl Rt {
         Some(match (self.insts[i].kind.id, c.id.as_str()) {
             ("tabs", "p_tab") => { let n = self.cmp(&c.p, 0, &Val::I(self.insts[i].ext.sel)); n }
             ("midi", "p_playing") => self.sound.playing(32),
-            _ => return None,
+            _ => return self.test_online(i, c),
         })
     }
 
@@ -206,7 +207,7 @@ impl Rt {
             "Tab" => Val::I(e.sel), "TabName$" => Val::S(at(k).and_then(|k| e.lines.get(k).cloned()).unwrap_or_default()),
             "CalYear" => Val::I(e.idx[0]), "CalMonth" => Val::I(e.idx[1]), "CalDay" => Val::I(e.idx[2]), "CalDate$" => Val::S(format!("{:04}-{:02}-{:02}", e.idx[0], e.idx[1], e.idx[2])),
             "GridCell$" => Val::S(grid_cell(k, second)), "GridRows" => Val::I(e.lines.len() as i32), "SelColumn" => Val::I(e.idx[0]), "SelRow" => Val::I(e.idx[1]),
-            _ => return None,
+            _ => return self.expr_online(i, n, a),
         })
     }
 }
