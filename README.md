@@ -6,52 +6,120 @@
   <img alt="GPL v3 license" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
 
-**BoosterClick** is a visual creator for games and applications: place objects in a scene, give them movement, and define what happens with a table of conditions and actions, without writing code.
+**BoosterClick** is a visual creator for games and applications: place objects in a scene, give them movement, and define what happens with a table of conditions and actions, without writing code. Make 2D or 3D games and export them to Windows, Linux and macOS.
 
-![Frame editor](docs/img/escena.png)
+<p align="center"><a href="https://github.com/sejerodeveloper/BoosterClick/releases/latest/download/BoosterClick-Setup.exe"><b>⬇ Download for Windows</b></a> · <a href="#screenshots">Screenshots</a> · <a href="#3d">3D</a> · <a href="#online-extensions">Online extensions</a> · <a href="#performance">Performance</a></p>
+
+![3D game made with BoosterClick](docs/img/juego3d.png)
 
 ## Features
 
-- **Classic event-creator workspace**: toolbars, a workspace tree, a properties panel and an object bar.
-- **Frame editor** with layers, grid, alignment and per-object properties.
-- **Table-based event editor** with groups, comments and combinable conditions.
-- **Expression language** for calculations and text.
-- **Animation editor** and configurable movements.
-- **Custom runtime** with sound, gamepads, networking and a live debugger.
-- **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
-- **Joints**: ropes, rods, springs and motors in 2D (BoosterJoint) and ropes, springs, motors and welds in 3D.
-- **3D terrain, textures and particles**: hills from a seed, pictures of your objects on parts, and particle emitters.
-- **Imported 3D models**: OBJ and GLB, with textures, skeleton and animations (“+ 3D object… → Imported model” in a 3D frame).
-- **Databases, scripts and services**: SQLite, sandboxed Lua, MIDI music, FTP, email (SMTP), reading PDF text, tabs, calendar and data grid.
-- **Real pop-ups**: a Popup Window can be drawn in the game, be a separate window of the operating system, or a native message box (up to three buttons, with the labels of the system).
-- **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
-- **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
-- **System extensions**: clipboard, system information, links, notifications, speech, window control, folders, ZIP, PDF writer and printing. Speech and notifications use the tools of the operating system (on Linux, `espeak` and `notify-send`).
-- **Update notices**: the installed app tells you when a new release is out.
-- **3D frames**: shapes, materials, sun and sky, shadows, physics and a playable character, programmed with the same event sheet.
-- **3D characters**: robot, person, cat, slime, knight, alien, your own parts or an imported model, with colors, hats and back items. NPCs can wander, follow or flee.
-- **3D hierarchy**: attach objects to each other (or to a character) so they move together.
-- **3D extensions** (“+ 3D object…”): camera (third person, first person, top, side, isometric, fixed, orbit), water, doors, collectibles, jump pads, teleporters, hazards, checkpoints, zones, floating text and sky.
-- **Export to Windows, Linux and macOS** from *Run > Export game…*.
-- **JSON projects** (`.bclick`).
+| | |
+| --- | --- |
+| **Editor** | Toolbars, workspace tree, properties, frame editor with layers and grid, storyboard, animation editor |
+| **Events** | Table of conditions and actions with groups and comments, and an expression language |
+| **Runtime** | Sound, MIDI, gamepads, networking, 2D joints, pop-up windows and a live debugger |
+| **Games** | Health, experience, cooldowns, combos, quests, achievements, weather, day and night, loot, spawners |
+| **Interface** | Tabs, calendar, data grid, dialogue boxes, inventory, real operating system windows |
+| **Data and files** | SQLite, sandboxed Lua, CSV, JSON, ZIP, PDF reading and writing, FTP, email |
+| **Export** | Windows, Linux and macOS from *Run > Export game…* |
+
+<p align="center"><img src="docs/perf/extensions.svg" alt="Object types by category" width="640"></p>
+
+## 3D
+
+3D frames are programmed with the same event sheet as 2D ones. Everything is added with **+ 3D object…**.
+
+- **Shapes**: block, sphere, cylinder, wedge, cone, pyramid, ring, capsule, stairs, terrain and imported OBJ or GLB models with animations. 16 materials, including water, glass, gold, ice and lava.
+- **Characters**: robot, person, cat, slime, knight, alien, your own parts or an imported model, with colors, hats and back items. Run, double jump, fly, tank or side-view controls. NPCs stand, wander, follow or flee.
+- **Hierarchy**: attach objects to each other or to a character and they move together.
+- **Camera**: third person, first person, top down, side, isometric, fixed or orbit, with distance, field of view, smoothing, shake and wall collision.
+- **Ready-made objects**: water, doors, collectibles, jump pads, teleporters, hazards, checkpoints, zones, floating text, and sky with time of day, clouds and shadows.
+- **Physics**: rigid bodies, ropes, springs, motors and welds.
+
+## Online extensions
+
+These work with **your own accounts**. Add the keys in *Tools > API keys…*.
+
+| Object | What it does | Needs |
+| --- | --- | --- |
+| Steam | Profiles, achievements, owned games, players online | Steam Web API key (publisher key to unlock achievements) |
+| Payments (Mercado Pago) | Creates a checkout and checks the payment | Access token |
+| Payments (Stripe) | Creates a Checkout page and checks the payment | Secret key |
+| Cloud Database (Supabase / Firebase) | Online scores, accounts, saved games | Project URL and key |
+| Web API | Any service that takes a key (weather, translation, AI…) | Its address and key |
+| Ad Banner | Shows a picture with a link from your ad server | Your server returns `{"image": "https://…", "title": "…", "link": "https://…"}` |
+| Video (FFmpeg) | Plays MP4, AVI, MOV, WebM | [FFmpeg](https://ffmpeg.org) installed |
+
+> **Keys and security.** Keys are saved on your computer only, never inside a project or an exported game. A game you give to others reads them from `boosterclick-keys.json` placed next to it, for example `{"supabase.url": "https://…", "supabase.key": "…"}`. Anyone with that file can read them: only ship keys meant to be public (such as a Supabase *anon* key with row security). Never ship payment or publisher keys; charge through your own server with the Web API object.
 
 ## Screenshots
 
-| Event editor | Running with the debugger |
-| --- | --- |
-| ![Events](docs/img/eventos.png) | ![Debugger](docs/img/ejecucion.png) |
-| **Animations** | **Storyboard** |
-| ![Animation](docs/img/animacion.png) | ![Storyboard](docs/img/guion.png) |
-| **Expressions** | **Extensions** |
-| ![Expressions](docs/img/expresion.png) | ![Extensions](docs/img/extensiones.png) |
-| **Event list** | **New object** |
-| ![Event list](docs/img/lista.png) | ![New object](docs/img/nuevo_objeto.png) |
-| **Layers and application data** | **Export** |
-| ![Layers and application data](docs/img/datos.png) | ![Export](docs/img/exportar.png) |
-| **3D editor** | **3D game running** |
-| ![3D editor](docs/img/escena3d.png) | ![3D game](docs/img/juego3d.png) |
-| **Interface objects** | **Real pop-up window** |
-| ![Interface objects](docs/img/interfaz.png) | ![Pop-up window](docs/img/popup.png) |
+Click a picture to see it full size.
+
+<details open>
+<summary><b>3D</b></summary>
+
+| 3D editor | 3D game running |
+| :---: | :---: |
+| <a href="docs/img/escena3d.png"><img src="docs/img/escena3d.png" alt="3D editor" width="270"></a> | <a href="docs/img/juego3d.png"><img src="docs/img/juego3d.png" alt="3D game running" width="270"></a> |
+
+</details>
+
+<details>
+<summary><b>Editor</b></summary>
+
+| Frame editor | Storyboard | New object |
+| :---: | :---: | :---: |
+| <a href="docs/img/escena.png"><img src="docs/img/escena.png" alt="Frame editor" width="270"></a> | <a href="docs/img/guion.png"><img src="docs/img/guion.png" alt="Storyboard" width="270"></a> | <a href="docs/img/nuevo_objeto.png"><img src="docs/img/nuevo_objeto.png" alt="New object" width="270"></a> |
+
+| Layers and data | Animations | Extensions |
+| :---: | :---: | :---: |
+| <a href="docs/img/datos.png"><img src="docs/img/datos.png" alt="Layers and data" width="270"></a> | <a href="docs/img/animacion.png"><img src="docs/img/animacion.png" alt="Animations" width="270"></a> | <a href="docs/img/extensiones.png"><img src="docs/img/extensiones.png" alt="Extensions" width="270"></a> |
+
+</details>
+
+<details>
+<summary><b>Events</b></summary>
+
+| Event editor | Event list | Expressions |
+| :---: | :---: | :---: |
+| <a href="docs/img/eventos.png"><img src="docs/img/eventos.png" alt="Event editor" width="270"></a> | <a href="docs/img/lista.png"><img src="docs/img/lista.png" alt="Event list" width="270"></a> | <a href="docs/img/expresion.png"><img src="docs/img/expresion.png" alt="Expressions" width="270"></a> |
+
+</details>
+
+<details>
+<summary><b>Running and exporting</b></summary>
+
+| Debugger | Interface objects | Real pop-up window |
+| :---: | :---: | :---: |
+| <a href="docs/img/ejecucion.png"><img src="docs/img/ejecucion.png" alt="Debugger" width="270"></a> | <a href="docs/img/interfaz.png"><img src="docs/img/interfaz.png" alt="Interface objects" width="270"></a> | <a href="docs/img/popup.png"><img src="docs/img/popup.png" alt="Real pop-up window" width="270"></a> |
+
+| Export |
+| :---: |
+| <a href="docs/img/exportar.png"><img src="docs/img/exportar.png" alt="Export" width="270"></a> |
+
+</details>
+
+## Performance
+
+Time the engine needs for each frame. Lower is better; at 60 FPS a frame lasts 16.7 ms.
+
+<p align="center"><img src="docs/perf/sprites.svg" alt="Time per frame with moving sprites" width="640"></p>
+<p align="center"><img src="docs/perf/physics.svg" alt="3D simulation time per frame" width="640"></p>
+
+Median of 120 frames, release build, on a 2-core cloud virtual machine. The 2D figures include events, movement and drawing on the CPU. The 3D figures include events and physics, **not** the graphics card. Reproduce them with `cargo run --release --example bench`.
+
+## How a frame works
+
+```mermaid
+flowchart LR
+    I[Input] --> V[Events<br>conditions → actions]
+    V --> M[Movements<br>and joints]
+    M --> P[3D physics<br>rapier]
+    P --> D[Drawing<br>2D canvas + OpenGL]
+    D --> I
+```
 
 ## Download (Windows)
 
@@ -91,7 +159,7 @@ To add an extension, describe it in `src/catalog.def` and implement its entries 
 
 ## Roadmap
 
-- Export: Android, iOS and web; signed macOS apps.
+- Export: web, Android and iOS; signed macOS apps.
 - Unimplemented extensions: see the `UNAVAILABLE` list in `src/catalog.rs`.
 - Manual testing of sound, gamepads, system dialogs and web downloads.
 

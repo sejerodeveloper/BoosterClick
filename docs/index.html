@@ -24,7 +24,10 @@ h2{font-size:28px;margin:72px 0 24px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px}
 .card p{color:var(--muted)}
-figcaption{color:var(--muted);margin-top:8px}
+figcaption{color:var(--muted);margin-top:6px;font-size:14px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.shots img{aspect-ratio:16/9;object-fit:cover;object-position:top}
+.perf img{max-width:640px;margin:0 auto 16px;border:0}
 footer{border-top:1px solid var(--line);color:var(--muted);margin-top:72px;padding:28px 0;text-align:center}
 </style>
 </head>
@@ -38,7 +41,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);margin-top:72px;paddi
 <a class="btn" href="https://github.com/sejerodeveloper/BoosterClick">View source</a>
 <small>64-bit Windows 10 or later.</small>
 </header>
-<img src="img/escena.png" alt="Frame editor">
+<img src="img/juego3d.png" alt="3D game made with BoosterClick">
 <h2>Features</h2>
 <div class="grid">
 <div class="card"><h3>Frame editor</h3><p>Layers, grid, alignment and per-object properties.</p></div>
@@ -47,25 +50,27 @@ footer{border-top:1px solid var(--line);color:var(--muted);margin-top:72px;paddi
 <div class="card"><h3>Animation and movement</h3><p>Built-in animation editor and configurable movements.</p></div>
 <div class="card"><h3>Custom runtime</h3><p>Sound, gamepads, networking and a live debugger.</p></div>
 <div class="card"><h3>Ready-made extensions</h3><p>Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects.</p></div>
+<div class="card"><h3>2D and 3D</h3><p>Characters, cameras, water, physics and ready-made 3D objects.</p></div>
+<div class="card"><h3>Your own API keys</h3><p>Steam, payments, cloud databases, ads, any web API and video.</p></div>
 <div class="card"><h3>Update notices</h3><p>The installed app tells you when a new release is out.</p></div>
 <div class="card"><h3>Open source</h3><p>Written in Rust and released under GPL-3.0.</p></div>
 </div>
 <h2>Screenshots</h2>
-<div class="grid">
-<figure><img src="img/eventos.png" alt="Event editor"><figcaption>Event editor</figcaption></figure>
-<figure><img src="img/ejecucion.png" alt="Debugger"><figcaption>Live debugger</figcaption></figure>
-<figure><img src="img/animacion.png" alt="Animation editor"><figcaption>Animation editor</figcaption></figure>
-<figure><img src="img/expresion.png" alt="Expression editor"><figcaption>Expression editor</figcaption></figure>
-<figure><img src="img/guion.png" alt="Storyboard"><figcaption>Storyboard</figcaption></figure>
-<figure><img src="img/extensiones.png" alt="Extensions"><figcaption>Extensions</figcaption></figure>
-<figure><img src="img/lista.png" alt="Event list"><figcaption>Event list</figcaption></figure>
-<figure><img src="img/nuevo_objeto.png" alt="New object"><figcaption>New object</figcaption></figure>
-<figure><img src="img/datos.png" alt="Layers and application data"><figcaption>Layers and application data</figcaption></figure>
-<figure><img src="img/exportar.png" alt="Export"><figcaption>Export</figcaption></figure>
-<figure><img src="img/escena3d.png" alt="3D editor"><figcaption>3D editor</figcaption></figure>
-<figure><img src="img/juego3d.png" alt="3D game running"><figcaption>3D game running</figcaption></figure>
-<figure><img src="img/interfaz.png" alt="Interface objects"><figcaption>Interface objects</figcaption></figure>
-<figure><img src="img/popup.png" alt="Real pop-up window"><figcaption>Real pop-up window</figcaption></figure>
+<div class="shots">
+<figure><a href="img/eventos.png"><img src="img/eventos.png" alt="Event editor" loading="lazy"></a><figcaption>Event editor</figcaption></figure>
+<figure><a href="img/ejecucion.png"><img src="img/ejecucion.png" alt="Debugger" loading="lazy"></a><figcaption>Live debugger</figcaption></figure>
+<figure><a href="img/animacion.png"><img src="img/animacion.png" alt="Animation editor" loading="lazy"></a><figcaption>Animation editor</figcaption></figure>
+<figure><a href="img/expresion.png"><img src="img/expresion.png" alt="Expression editor" loading="lazy"></a><figcaption>Expression editor</figcaption></figure>
+<figure><a href="img/guion.png"><img src="img/guion.png" alt="Storyboard" loading="lazy"></a><figcaption>Storyboard</figcaption></figure>
+<figure><a href="img/extensiones.png"><img src="img/extensiones.png" alt="Extensions" loading="lazy"></a><figcaption>Extensions</figcaption></figure>
+<figure><a href="img/lista.png"><img src="img/lista.png" alt="Event list" loading="lazy"></a><figcaption>Event list</figcaption></figure>
+<figure><a href="img/nuevo_objeto.png"><img src="img/nuevo_objeto.png" alt="New object" loading="lazy"></a><figcaption>New object</figcaption></figure>
+<figure><a href="img/datos.png"><img src="img/datos.png" alt="Layers and application data" loading="lazy"></a><figcaption>Layers and application data</figcaption></figure>
+<figure><a href="img/exportar.png"><img src="img/exportar.png" alt="Export" loading="lazy"></a><figcaption>Export</figcaption></figure>
+<figure><a href="img/escena3d.png"><img src="img/escena3d.png" alt="3D editor" loading="lazy"></a><figcaption>3D editor</figcaption></figure>
+<figure><a href="img/juego3d.png"><img src="img/juego3d.png" alt="3D game running" loading="lazy"></a><figcaption>3D game running</figcaption></figure>
+<figure><a href="img/interfaz.png"><img src="img/interfaz.png" alt="Interface objects" loading="lazy"></a><figcaption>Interface objects</figcaption></figure>
+<figure><a href="img/popup.png"><img src="img/popup.png" alt="Real pop-up window" loading="lazy"></a><figcaption>Real pop-up window</figcaption></figure>
 </div>
 </main>
 <footer>BoosterClick · GPL-3.0</footer>
