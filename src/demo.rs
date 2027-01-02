@@ -66,4 +66,21 @@ pub fn space3(a: &mut App) {
     put(&lamp, Part3 { pos: [6.0, 3.0, -2.0], size: [0.4; 3], shape: 1, color: [255, 170, 80], ..base });
     let (swing, orb) = (ball.0, hook.0);
     f.events.push(ev(vec![it(SYS_SPECIAL, "once", vec![])], vec![it(swing, "jrope3", vec![Param::Obj(orb), e("5")])]));
+    // The extensions of the 3D category: water, people, collectibles, a door and more.
+    let add = |a: &mut App, kind: &str, name: &str, at: [f32; 3], props: &[(&str, PVal)], change: &dyn Fn(&mut Part3)| {
+        let (o, n) = named(a, kind, name); for (k, v) in props { a.object_mut(o).unwrap().props.insert((*k).into(), v.clone()); }
+        let parts = &mut a.frames.last_mut().unwrap().parts; let uid = parts.iter().map(|p| p.uid).max().unwrap_or(0) + 1; let mut p = Part3 { uid, obj: o, name: n, pos: at, ..crate::look::defaults(kind) }; change(&mut p); parts.push(p);
+    };
+    let n = PVal::N;
+    add(a, "sky3", "Afternoon", [0.0, 12.0, 0.0], &[("hour", n(15.5)), ("clouds", n(0.55))], &|_| {});
+    add(a, "water3", "Pond", [-9.0, -0.9, 9.0], &[], &|p| p.size = [9.0, 1.0, 8.0]);
+    add(a, "npc3", "Knight", [-4.5, 1.2, 3.0], &[("look", n(4.0)), ("behaviour", n(0.0))], &|p| { p.color = [170, 40, 50]; p.rot = [0.0, 165.0, 0.0]; });
+    add(a, "npc3", "Cat", [-2.2, 1.2, 4.5], &[("look", n(2.0)), ("behaviour", n(0.0))], &|p| { p.color = [235, 150, 60]; p.rot = [0.0, 180.0, 0.0]; p.size = [0.9, 1.7, 0.9]; });
+    add(a, "npc3", "Alien", [3.0, 1.2, 4.5], &[("look", n(5.0)), ("behaviour", n(0.0))], &|p| { p.color = [90, 70, 170]; p.rot = [0.0, 180.0, 0.0]; });
+    add(a, "npc3", "Person", [5.2, 1.2, 3.2], &[("look", n(1.0)), ("behaviour", n(0.0)), ("hat", n(3.0))], &|p| { p.color = [60, 150, 110]; p.rot = [0.0, 195.0, 0.0]; });
+    for x in [-1.6, 0.0, 1.6] { add(a, "pickup3", "Coin", [x, 1.5, 1.5], &[], &|_| {}); }
+    add(a, "door3", "Gate", [10.0, 2.0, 2.0], &[], &|p| p.rot = [0.0, 60.0, 0.0]);
+    add(a, "jumppad3", "Pad", [7.5, 0.4, 7.0], &[], &|_| {});
+    add(a, "teleport3", "Portal", [-6.5, 0.6, -3.0], &[], &|_| {});
+    add(a, "label3", "Sign", [0.0, 6.0, -4.0], &[("text", PVal::S("Booster 3D".into()))], &|p| p.color = [255, 236, 150]);
 }

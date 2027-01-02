@@ -161,10 +161,12 @@ impl Default for ObjectDef {
     }
 }
 impl ObjectDef {
-    pub fn num(&self, k: &str) -> f64 { match self.props.get(k) { Some(PVal::N(v)) => *v, Some(PVal::B(b)) => *b as i32 as f64, _ => 0.0 } }
+    /// A property, or the default of its type for projects saved before it existed.
+    fn prop(&self, k: &str) -> Option<&PVal> { self.props.get(k).or_else(|| crate::catalog::find(&self.kind)?.props.iter().find(|p| p.key == k).map(|p| &p.default)) }
+    pub fn num(&self, k: &str) -> f64 { match self.prop(k) { Some(PVal::N(v)) => *v, Some(PVal::B(b)) => *b as i32 as f64, _ => 0.0 } }
     pub fn flag(&self, k: &str) -> bool { self.num(k) != 0.0 }
-    pub fn text(&self, k: &str) -> String { match self.props.get(k) { Some(PVal::S(s)) => s.clone(), _ => String::new() } }
-    pub fn color(&self, k: &str) -> [u8; 3] { match self.props.get(k) { Some(PVal::C(c)) => *c, _ => [0; 3] } }
+    pub fn text(&self, k: &str) -> String { match self.prop(k) { Some(PVal::S(s)) => s.clone(), _ => String::new() } }
+    pub fn color(&self, k: &str) -> [u8; 3] { match self.prop(k) { Some(PVal::C(c)) => *c, _ => [0; 3] } }
     pub fn list(&self, k: &str) -> Vec<String> { match self.props.get(k) { Some(PVal::L(l)) => l.clone(), _ => vec![] } }
     pub fn img(&self, k: &str) -> ImgId { match self.props.get(k) { Some(PVal::I(i)) => *i, _ => 0 } }
     pub fn first_image(&self) -> Option<ImgId> {

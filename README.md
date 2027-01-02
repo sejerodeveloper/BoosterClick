@@ -21,14 +21,17 @@
 - **Pop-up windows, dialogue boxes, inventory, wallpaper and screen effects** (shake, flash, tint).
 - **Joints**: ropes, rods, springs and motors in 2D (BoosterJoint) and ropes, springs, motors and welds in 3D.
 - **3D terrain, textures and particles**: hills from a seed, pictures of your objects on parts, and particle emitters.
-- **Imported 3D models**: OBJ and GLB, with textures, skeleton and animations (“+ Model…” in a 3D frame).
+- **Imported 3D models**: OBJ and GLB, with textures, skeleton and animations (“+ 3D object… → Imported model” in a 3D frame).
 - **Databases, scripts and services**: SQLite, sandboxed Lua, MIDI music, FTP, email (SMTP), reading PDF text, tabs, calendar and data grid.
 - **Real pop-ups**: a Popup Window can be drawn in the game, be a separate window of the operating system, or a native message box (up to three buttons, with the labels of the system).
 - **Game extensions**: health bars, experience, cooldowns, combos, quests, achievements, day/night, weather, dice, turns, loot, spawners, checkpoints and camera.
 - **Data extensions**: stack, queue, set, dictionary, state machine, CSV table, JSON, statistics, translator, stopwatch, scheduler and tween.
 - **System extensions**: clipboard, system information, links, notifications, speech, window control, folders, ZIP, PDF writer and printing. Speech and notifications use the tools of the operating system (on Linux, `espeak` and `notify-send`).
 - **Update notices**: the installed app tells you when a new release is out.
-- **3D frames** (first version): parts, materials, lights, shadows, physics and a playable character, programmed with the same event sheet.
+- **3D frames**: shapes, materials, sun and sky, shadows, physics and a playable character, programmed with the same event sheet.
+- **3D characters**: robot, person, cat, slime, knight, alien, your own parts or an imported model, with colors, hats and back items. NPCs can wander, follow or flee.
+- **3D hierarchy**: attach objects to each other (or to a character) so they move together.
+- **3D extensions** (“+ 3D object…”): camera (third person, first person, top, side, isometric, fixed, orbit), water, doors, collectibles, jump pads, teleporters, hazards, checkpoints, zones, floating text and sky.
 - **Export to Windows, Linux and macOS** from *Run > Export game…*.
 - **JSON projects** (`.bclick`).
 

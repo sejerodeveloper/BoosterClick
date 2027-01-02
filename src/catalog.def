@@ -1135,7 +1135,7 @@ A look3|3D rotation|Turn towards {0}|o
 A setsize3|3D appearance|Set size to ({0}, {1}, {2})|e,e,e
 A setcolor3|3D appearance|Set color to {0}|e
 A setalpha3|3D appearance|Set transparency to {0} %|e
-A setmat3|3D appearance|Use material {0}|ch[Plastic;Wood;Brick;Grass;Metal;Neon;Checker;Concrete]
+A setmat3|3D appearance|Use material {0}|ch[Plastic;Wood;Brick;Grass;Metal;Neon;Checker;Concrete;Water;Glass;Gold;Ice;Lava;Sand;Snow;Fabric]
 A setvel3|3D physics|Set velocity to ({0}, {1}, {2}) m/s|e,e,e
 A impulse3|3D physics|Push by ({0}, {1}, {2}) m/s|e,e,e
 A jrope3|3D joints|Hang from {0} with a rope of {1} m|o,e
@@ -1151,6 +1151,9 @@ A anchor3|3D physics|Anchor (stop physics)|
 A unanchor3|3D physics|Release (use physics)|
 A solid3|3D physics|Make solid|
 A ghost3|3D physics|Let everything pass through|
+A attach3|3D hierarchy|Attach to {0} (becomes its child)|o
+A detach3|3D hierarchy|Detach from its parent|
+C attached3|3D hierarchy|{o} is attached to a parent|
 E X3||3D X position in meters
 E Y3||Height in meters
 E Z3||3D Z position in meters
@@ -1167,6 +1170,100 @@ P mdist|Motion distance|num|5
 P speed|Walking speed (m/s)|num|7
 P jump|Jump speed (m/s)|num|9
 P first|First person|bool|0
+P controls|Controls|choice[Relative to the camera;Tank (turn and advance);Side view (2.5D);Only by events]|0
+P run|Running speed with Shift (times)|num|1.6
+P jumps|Extra jumps in the air|num|0
+P fly|Can fly (Space up, Ctrl down)|bool|0
+P look|Appearance|choice[Booster robot;Person;Cat;Slime;Knight;Alien;Only my parts;Imported model]|0
+P accent|Second color|color|255,140,40
+P skin|Skin color|color|236,188,150
+P hat|On the head|choice[Default;Nothing;Cap;Top hat;Crown;Horns;Cat ears;Halo]|0
+P pack|On the back|choice[Default;Nothing;Rocket pack;Backpack;Cape;Wings]|0
+A pl_look|3D character|Change appearance to {0}|ch[Booster robot;Person;Cat;Slime;Knight;Alien;Only my parts;Imported model]
+A pl_speed|3D character|Set walking speed to {0}|e
+A pl_jump|3D character|Set jump speed to {0}|e
+A pl_fly|3D character|Flying: {0}|ch[Off;On]
+@block3|Block (3D)|3D|=part3|A box: walls, floors, platforms and crates
+@sphere3|Sphere (3D)|3D|=part3|A ball that can roll
+@cylinder3|Cylinder (3D)|3D|=part3|Columns, trunks, wheels and barrels
+@wedge3|Wedge (3D)|3D|=part3|A ramp to walk up
+@cone3|Cone (3D)|3D|=part3|Roofs, trees and spikes
+@pyramid3|Pyramid (3D)|3D|=part3|Square pyramid
+@torus3|Ring (3D)|3D|=part3|A torus: rings, tyres and hoops
+@capsule3|Capsule (3D)|3D|=part3|A cylinder with round ends
+@stairs3|Stairs (3D)|3D|=part3|Five steps the character can climb
+@terrain3|Terrain (3D)|3D|=part3|Rolling hills generated from a seed
+@model3d|Imported model (3D)|3D|=part3|An OBJ or GLB file, with its animations
+@camera3|Camera (3D)|3D|vis,life,val,d3,hiddenext,three|Chooses how the game is seen: third person, first person, top, side, isometric, fixed or orbit
+P mode|View|choice[Third person;First person;Top down;Side view (2.5D);Isometric;Fixed at the camera;Orbit]|0
+P dist|Distance (m)|num|9
+P height|Height of the point it looks at|num|0.6
+P fov|Field of view (degrees)|num|60
+P smooth|Smoothing (0 to 0.98)|num|0.5
+P shoulder|Sideways offset (m)|num|0
+P minpitch|Lowest angle (degrees)|num|-30
+P maxpitch|Highest angle (degrees)|num|85
+P sens|Mouse sensitivity|num|1
+P zoom|Zoom with the wheel|bool|1
+P collide|Do not go through walls|bool|1
+P active|Use it from the start|bool|1
+A cam_use|3D camera|Use this camera|
+A cam_mode|3D camera|Set view to {0}|ch[Third person;First person;Top down;Side view (2.5D);Isometric;Fixed at the camera;Orbit]
+A cam_dist|3D camera|Set distance to {0} m|e
+A cam_fov|3D camera|Set field of view to {0} degrees|e
+A cam_shake|3D camera|Shake {0} m for {1} ms|e,e
+A cam_look|3D camera|Look at {0}|o
+@npc3|NPC (3D)|3D|vis,life,val,d3,hiddenext,three|A character that stands, wanders, follows or flees on its own
+P behaviour|Behaviour|choice[Stand still;Wander;Follow the character;Flee from the character]|1
+P speed|Walking speed (m/s)|num|3
+P range|Range (m)|num|10
+P jump|Jump speed (m/s)|num|0
+P look|Appearance|choice[Booster robot;Person;Cat;Slime;Knight;Alien;Only my parts;Imported model]|0
+P accent|Second color|color|255,140,40
+P skin|Skin color|color|236,188,150
+P hat|On the head|choice[Default;Nothing;Cap;Top hat;Crown;Horns;Cat ears;Halo]|0
+P pack|On the back|choice[Default;Nothing;Rocket pack;Backpack;Cape;Wings]|0
+A pl_look|3D character|Change appearance to {0}|ch[Booster robot;Person;Cat;Slime;Knight;Alien;Only my parts;Imported model]
+A npc_mode|3D character|Behaviour: {0}|ch[Stand still;Wander;Follow the character;Flee from the character]
+@sky3|Sky and sun (3D)|3D|vis,life,val,d3,hiddenext,three|Time of day, sun color, clouds and shadows of the whole scene
+P hour|Hour of the day (0 to 24)|num|13
+P clouds|Clouds (0 to 1)|num|0.4
+P ambient|Ambient light|num|1
+P shadows|Shadows|bool|1
+A sky_hour|3D sky|Set the hour of the day to {0}|e
+@water3|Water (3D)|3D|vis,life,val,d3,hiddenext,three|Water with waves where the character can swim
+P swim|The character can swim|bool|1
+@pickup3|Collectible (3D)|3D|vis,life,val,d3,hiddenext,three|Spins and floats; touching it gives points
+P points|Points|num|10
+P respawn|Reappear after (s, 0 = never)|num|0
+P spin|Spin and float|bool|1
+T pk_taken|3D game|{o} is collected|
+@jumppad3|Jump pad (3D)|3D|vis,life,val,d3,hiddenext,three|Launches the character into the air
+P power|Launch speed (m/s)|num|18
+T jp_used|3D game|The character bounces on {o}|
+@teleport3|Teleporter (3D)|3D|vis,life,val,d3,hiddenext,three|Takes the character to another object
+P dest|Destination (name of an object)|text|
+T tp_used|3D game|{o} teleports the character|
+@hazard3|Hazard (3D)|3D|vis,life,val,d3,hiddenext,three|Lava, spikes: sends the character back to the start or checkpoint
+P hurt|Lose a life|bool|1
+T hz_hit|3D game|{o} hurts the character|
+@checkpoint3|Checkpoint (3D)|3D|vis,life,val,d3,hiddenext,three|The character comes back here after falling or getting hurt
+T cp_reached|3D game|{o} is reached|
+@door3|Door (3D)|3D|vis,life,val,d3,hiddenext,three|Slides up when the character comes near
+P rise|Opening height (m)|num|4
+P near|Opens within (m, 0 = only by events)|num|4
+P speed|Speed (m/s)|num|4
+T dr_open|3D door|{o} starts opening|
+T dr_close|3D door|{o} starts closing|
+A dr_open_a|3D door|Open|
+A dr_close_a|3D door|Close|
+A dr_auto|3D door|Open and close on its own again|
+@zone3|Zone (3D)|3D|vis,life,val,d3,hiddenext,three|Invisible area to detect what enters it
+P show|Show it while playing|bool|0
+@label3|Floating text (3D)|3D|vis,life,val,d3,hiddenext,three|A sign or name floating over a point of the scene
+P text|Text|text|Hello!
+P size|Text size|num|20
+A lb_set|3D text|Set the text to {0}|s
 @particles3|3D Particles|3D|vis,life,val,d3,hiddenext,three|Sparks, smoke, rain or confetti in a 3D frame
 P on|Emitting|bool|1
 P rate|Particles per second|num|40

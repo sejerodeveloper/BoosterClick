@@ -7,6 +7,7 @@ struct Pick { act: bool, path: Vec<usize>, obj: ObjId, rep: Option<usize>, new: 
 struct Edit { it: Item, act: bool, path: Vec<usize>, at: Option<usize>, new: bool }
 struct ExprEd { n: usize, s: String, text: bool, obj: Option<ObjId>, q: String }
 impl Dialogs {
+    pub(crate) fn open_new(&mut self, cat: &str) { self.new_object = true; self.cat = cat.into(); self.kind.clear(); self.q.clear(); }
     pub fn modal(&self) -> bool { self.pick.is_some() || self.edit.is_some() || self.new_object || self.delete_object.is_some() || self.error.is_some() || self.unlock.is_some() }
     pub(crate) fn pick(&mut self, act: bool, path: Vec<usize>, obj: ObjId, rep: Option<usize>, new: bool) { self.pick = Some(Pick { act, path, obj, rep, new, q: String::new() }); } pub(crate) fn edit(&mut self, it: Item, act: bool, path: Vec<usize>, k: usize) { self.edit = Some(Edit { it, act, path, at: Some(k), new: false }); }
     pub(crate) fn demo_expr(&mut self, a: &App, o: ObjId) { let s = format!("Range(X(\"{}\"),18,FrameWidth()-18)", a.obj_name(o)); self.edit = Some(Edit { it: Item { obj: o, id: "setx".into(), p: vec![Param::Expr(s.clone())], not: false }, act: true, path: vec![0], at: None, new: false }); self.expr = Some(ExprEd { n: 0, s, text: false, obj: Some(o), q: String::new() }); }
@@ -58,7 +59,7 @@ impl Editor {
             egui::Frame::new().fill(ui.visuals().extreme_bg_color).stroke(ui.visuals().widgets.noninteractive.bg_stroke).inner_margin(6.0).show(ui, |ui| { ui.set_width(ui.available_width()); ui.set_height(40.0); match chosen { Some(t) => { ui.strong(t.name); ui.label(t.desc); } None => { ui.weak("Select an object to read what it does."); } } });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { if ui.add_sized([80.0, 24.0], egui::Button::new("Cancel")).clicked() { cancel = true; } if let Some(t) = chosen { if ui.add_sized([80.0, 24.0], egui::Button::new("OK")).clicked() || ui.input(|i| i.key_pressed(Key::Enter)) { pick = Some(t.id); } } else { ui.add_enabled(false, egui::Button::new("OK").min_size(vec2(80.0, 24.0))); } });
         });
-        if let Some(k) = pick { let o = self.app.new_object(k); self.stage.place = Some(o); self.target = Target::Object(o); self.ptab = 0; self.tab = Tab::Stage; open = false; }
+        if let Some(k) = pick { if catalog::get(k).has("three") { self.insert3(k); } else { let o = self.app.new_object(k); self.stage.place = Some(o); self.target = Target::Object(o); self.ptab = 0; self.tab = Tab::Stage; if self.app.frames[self.frame].three { self.s3.hud = true; } } open = false; }
         self.dlg.new_object = open && !cancel && !ctx.input(|i| i.key_pressed(Key::Escape));
     }
     fn candidates(&self, act: bool) -> Vec<ObjId> { let mut v: Vec<ObjId> = (1..=10).collect(); v.extend(self.app.objects.iter().map(|o| o.id)); let mut q: Vec<ObjId> = self.app.objects.iter().flat_map(|o| o.qualifiers.iter().map(|q| q + QUALIFIER_BASE)).collect(); q.sort(); q.dedup(); v.extend(q); v.retain(|o| { let k = self.kind_of(*o); if act { !k.acts.is_empty() } else { !k.conds.is_empty() } }); v }

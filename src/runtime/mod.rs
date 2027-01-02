@@ -90,6 +90,7 @@ impl Rt {
         if f.include_frame > 0 && f.include_frame as usize != n + 1 { if let Some(o) = app.frames.get(f.include_frame as usize - 1) { place.extend(o.instances.iter().cloned()); } }
         for i in &place { let Some(d) = self.prog.defs.get(&i.obj).cloned() else { continue }; if catalog::get(&d.kind).is_static() { self.add_static(&d, i); } else if d.create_at_start { if let Some(k) = self.create(i.obj, i.x, i.y, i.layer) { let t = &mut self.insts[k]; t.sx = i.sx; t.sy = i.sy; t.angle = i.angle; } } }
         for p in &f.parts { if self.prog.defs.get(&p.obj).is_some_and(|d| d.create_at_start) { if let Some(k) = self.create(p.obj, 0.0, 0.0, 0) { let id = self.insts[k].fixed; if let Some(s) = &mut self.space { s.forget(id); } self.set_part(k, p.clone()); } } }
+        self.link_parents();
         self.fire_sys(SYS_STORY, "start");
         for q in 0..self.insts.len() { if self.insts[q].kind.id == "question" && self.def(q).flag("atstart") { self.question = Some(q); } }
         if f.fade_in.kind != "none" && self.nest == 0 { let mut old = vec![0; self.canvas.px.len()]; old.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&[f.fade_in.color[0], f.fade_in.color[1], f.fade_in.color[2], 255])); self.trans = Some(Trans { kind: f.fade_in.kind.clone(), t: 0.0, ms: f.fade_in.ms.max(1) as f64, old, out: false, then: None, color: f.fade_in.color }); }
@@ -328,6 +329,7 @@ impl Rt {
                     _ => { let (x, y, sx, sy, an, aa) = (t.x - ox, t.y - oy, t.sx, t.sy, t.angle, d.antialias || smooth_all); let off = t.ext.off; let pic = t.kind.id == "picture"; let im = self.image_of(i); if pic { let e = &self.insts[i].ext; let kx = if e.w > 0.0 { e.w / im.w as f64 } else { 1.0 }; let ky = if e.h > 0.0 { e.h / im.h as f64 } else { 1.0 }; self.canvas.image(&im, x + off.0, y + off.1, sx * kx, sy * ky, an, aa, &p); } else { self.canvas.image(&im, x, y, sx, sy, an, aa, &p); } } }
             }
         }
+        self.draw_labels3();
         self.draw_overlays();
         if let Some(t) = &self.trans { let k = (t.t / t.ms).clamp(0.0, 1.0); let mut out = vec![]; let to; let b = if t.out { to = { let mut v = t.old.clone(); v.chunks_exact_mut(4).for_each(|p| p.copy_from_slice(&[t.color[0], t.color[1], t.color[2], 255])); v }; &to } else { &self.canvas.px }; transition(&t.kind, &t.old, b, self.canvas.w, self.canvas.h, k, &mut out); self.canvas.px = out; }
         for (i, p, z) in std::mem::take(&mut self.shots) { let z = z.unwrap_or([0, 0, self.canvas.w, self.canvas.h]); let (x0, y0, x1, y1) = (z[0].clamp(0, self.canvas.w), z[1].clamp(0, self.canvas.h), z[2].clamp(0, self.canvas.w), z[3].clamp(0, self.canvas.h)); if x1 > x0 && y1 > y0 { let mut im = Image::new((x1 - x0) as u32, (y1 - y0) as u32); for y in y0..y1 { for x in x0..x1 { let c = self.canvas.get(x, y); im.set(x - x0, y - y0, [c[0], c[1], c[2], 255]); } } match im.save_png(&p) { Ok(_) => if self.insts[i].alive { self.fire_inst(i, "done", Val::I(0)) }, Err(e) => self.log.push(format!("Screenshot: {e}")) } } }
